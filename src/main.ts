@@ -58,8 +58,16 @@ $('plane').addEventListener('change',e=>{plane=(e.target as HTMLSelectElement).v
 $('cutaway').addEventListener('change',update);
 $('reset').addEventListener('click',()=>{slice=50;plane='axial';segmentation?.reset();prior?.reset();update();});
 let running=false;
+function updateRunControls(){
+  const axial=plane==='axial';
+  $<HTMLButtonElement>('run').disabled=running||!axial;
+  $<HTMLButtonElement>('rerun').disabled=running||!axial;
+  if(!running)$('run').innerHTML=axial?'Run DDPM <span>↗</span>':'Select the axial plane';
+}
+$('plane').addEventListener('change',updateRunControls);
+$('reset').addEventListener('click',updateRunControls);
 async function run(){
-  if(running)return;
+  if(running||plane!=='axial')return;
   running=true;
   const captured={modality,slice};
   const button=$<HTMLButtonElement>('run');button.disabled=true;button.textContent='Running on Space…';
@@ -76,8 +84,7 @@ async function run(){
   } catch(error){
     $('status').textContent=`Live run unavailable: ${error instanceof Error?error.message:'The Space could not complete the request.'} Retry or open “Original Space” above. No illustrative image has been substituted.`;
   } finally {
-    running=false;button.disabled=false;button.innerHTML='Run DDPM <span>↗</span>';
-    $<HTMLButtonElement>('rerun').disabled=false;
+    running=false;updateRunControls();
   }
 }
 $('run').addEventListener('click',run);$('rerun').addEventListener('click',run);
