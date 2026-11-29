@@ -65,6 +65,23 @@ class RendererTest(unittest.TestCase):
             self.assertEqual((output / "provenance.json").read_text(), "previous provenance")
             self.assertEqual(len(list(output.iterdir())), 2)
 
+    def test_cli_rejects_existing_export_before_reading_inputs_or_inference(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            artifact = Path(directory) / "ddpm.npy"
+            artifact.write_bytes(b"previous model artifact")
+            for mode in ([], ["--physics-only"]):
+                with self.subTest(mode=mode):
+                    run = subprocess.run(
+                        [sys.executable, str(Path(__file__).with_name("seg2med_colab.py")),
+                         "--organs", "missing-organs.nii.gz", "--tissues", "missing-tissues.nii.gz",
+                         "--output-dir", directory, "--allow-cpu"] + mode,
+                        capture_output=True, text=True, check=False)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn("empty output directory", run.stderr)
+                    self.assertEqual(artifact.read_bytes(), b"previous model artifact")
+
     def test_phantom_priors_use_the_real_tables_for_all_three_contrasts(self):
         import numpy as np
         from seg2med_app.simulation.modality_simulator import simulate_modality

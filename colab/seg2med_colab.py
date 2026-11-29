@@ -166,6 +166,14 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
     return labels, prior, output, metadata
 
 
+def prepare_output_dir(output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty output directory so artifacts from separate runs cannot mix; existing files were not changed.")
+    return output_dir
+
+
 def save_result(result, output_dir):
     import matplotlib
     matplotlib.use("Agg")
@@ -173,10 +181,7 @@ def save_result(result, output_dir):
     import numpy as np
 
     labels, prior, output, metadata = result
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    if any(output_dir.iterdir()):
-        raise ValueError("Choose an empty output directory so artifacts from separate runs cannot mix; existing files were not changed.")
+    output_dir = prepare_output_dir(output_dir)
     images = [labels, prior]
     titles = ["Segmentation", "Physics prior · CPU preview" if output is None else "Physics prior"]
     if output is not None:
@@ -216,6 +221,7 @@ if __name__ == "__main__":
     parser.add_argument("--allow-cpu", action="store_true", help="Slow developer smoke testing only.")
     parser.add_argument("--physics-only", action="store_true", help="CPU prior preview without loading a DDPM checkpoint.")
     args = parser.parse_args()
+    prepare_output_dir(args.output_dir)
     if args.physics_only:
         print("CPU physics preview only: no DDPM model/checkpoint will run.", flush=True)
         result = preview(args.organs, args.tissues, modality=args.modality, kind=args.kind, slice_number=args.slice)
