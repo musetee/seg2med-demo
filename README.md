@@ -41,7 +41,7 @@ OMP_NUM_THREADS=4 .venv/bin/python colab/seg2med_colab.py --allow-cpu --steps 1 
 npx tsx colab/export-phantom.ts
 ```
 
-One-step CPU runs verify loading/inference/export, not image quality or the actual Colab GPU path. The notebook creates an isolated **Python 3.11** environment with pinned PyTorch 2.8/CUDA 12.6 and scientific packages, independent of the host Colab kernel version (including Python 3.13). Initial setup downloads that environment; no kernel restart is needed.
+One-step CPU runs verify loading/inference/export, not image quality or the actual Colab GPU path. The notebook creates an isolated **Python 3.11** environment with pinned PyTorch 2.8/CUDA 12.8 and scientific packages, independent of the host Colab kernel version (including Python 3.13). CUDA 12.8 includes Blackwell support for newer Colab GPUs as well as T4. Initial setup downloads that environment; no kernel restart is needed.
 
 ## Data boundary
 
