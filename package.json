@@ -10,7 +10,7 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@gradio/client": "^1.17.0",
+    "@gradio/client": "^2.8.0",
     "fflate": "^0.8.2",
     "three": "^0.170.0"
   },
