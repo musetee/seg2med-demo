@@ -62,7 +62,7 @@ export class VolumeViewer {
     element.append(this.renderer.domElement,this.sliceCanvas);
     this.sliceCanvas.width=SIZE;this.sliceCanvas.height=SIZE;this.sliceCanvas.hidden=true;
     this.sliceCanvas.setAttribute('aria-label',segmentation?'Anatomical label slice':'Physics-informed prior slice');
-    const texture=new THREE.Data3DTexture(labels,SIZE,SIZE,SIZE);
+    const texture=new THREE.Data3DTexture(new Uint8Array(labels),SIZE,SIZE,SIZE);
     texture.format=THREE.RedFormat;texture.type=THREE.UnsignedByteType;
     texture.minFilter=texture.magFilter=THREE.NearestFilter;texture.unpackAlignment=1;texture.needsUpdate=true;
     this.lut=new THREE.DataTexture(new Uint8Array(40),10,1);

@@ -42,7 +42,7 @@ export async function runPhantom(labels:Uint8Array,modality:Modality,slice:numbe
     let output='';
     for await(const message of job){
       if(message.type==='data')output=imageUrl(message.data[0]);
-      if(message.type==='status' && message.stage==='error')throw new Error(message.message||'The Space could not run inference.');
+      if(message.type==='status' && message.stage==='error')throw new Error(typeof message.message==='string'?message.message:'The Space could not run inference.');
       if(message.type==='status' && message.progress_data?.length){
         const progress=message.progress_data[0];
         onStatus(progress.desc||'DDPM denoising on the Space…');
