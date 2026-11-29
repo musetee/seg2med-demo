@@ -5,6 +5,18 @@ import tempfile
 import unittest
 
 
+class CheckpointTest(unittest.TestCase):
+    def test_standard_defaults_and_experimental_shared_checkpoint(self):
+        from seg2med_colab import checkpoint_for
+        self.assertEqual(checkpoint_for("ct"), "ddpm_ct256.pt")
+        for modality in ("t1", "t2"):
+            self.assertEqual(checkpoint_for(modality), "ddpm_mr256.pt")
+        for modality in ("ct", "t1", "t2"):
+            self.assertEqual(checkpoint_for(modality, "experimental"), "ntxent16_model_100.pt")
+        with self.assertRaises(ValueError):
+            checkpoint_for("ct", "typo")
+
+
 @unittest.skipUnless(os.environ.get("SEG2MED_INTEGRATION") == "1", "set SEG2MED_INTEGRATION=1; scientific dependencies required")
 class RendererTest(unittest.TestCase):
     @classmethod
@@ -21,6 +33,24 @@ class RendererTest(unittest.TestCase):
     def test_shortened_ddpm_schedule_is_not_offered_as_a_real_render(self):
         with self.assertRaisesRegex(ValueError, "500 consecutive"):
             self.renderer.render("unused", "unused", steps=50)
+
+    def test_cpu_preview_exports_only_real_physics_without_a_checkpoint(self):
+        import json
+        import zipfile
+        from unittest.mock import patch
+        root = Path(__file__).parent
+        with patch("huggingface_hub.hf_hub_download", side_effect=AssertionError("Preview must not download a checkpoint")):
+            result = self.renderer.preview(root / "phantom-organs.nii.gz", root / "phantom-tissue.nii.gz")
+        self.assertIsNone(result[2])
+        with tempfile.TemporaryDirectory() as directory:
+            output = self.renderer.save_result(result, directory)
+            metadata = json.loads((output / "provenance.json").read_text())
+            self.assertEqual(metadata["mode"], "physics-only")
+            self.assertIsNone(metadata["checkpoint"])
+            self.assertIsNone(metadata["output_shape"])
+            self.assertFalse((output / "ddpm.npy").exists())
+            with zipfile.ZipFile(output / "seg2med-render.zip") as archive:
+                self.assertEqual(set(archive.namelist()), {"comparison.png", "prior.npy", "provenance.json"})
 
     def test_phantom_priors_use_the_real_tables_for_all_three_contrasts(self):
         import numpy as np
