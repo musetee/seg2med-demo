@@ -1,6 +1,6 @@
 # seg2med · Anatomy becomes image
 
-A public, synthetic-only 3D explorer for the **segmentation → physics-informed prior → DDPM** workflow. Existing research code remains in [seg2med/seg2med](https://github.com/seg2med/seg2med); live inference calls the [existing Hugging Face Space](https://huggingface.co/spaces/Zeyu0601/seg2med-demo).
+A public, synthetic-only 3D explorer for the **segmentation → physics-informed prior → DDPM** workflow. Existing research code remains in [seg2med/seg2med](https://github.com/seg2med/seg2med); render through the [existing Hugging Face Space](https://huggingface.co/spaces/Zeyu0601/seg2med-demo) or on your own Colab GPU.
 
 ```sh
 npm ci && npm run dev
@@ -16,6 +16,32 @@ npm ci && npm run dev
 ## Visual direction
 
 The owner selected the restrained dark Linear direction from [OpenDesign](https://github.com/nexu-io/open-design/tree/main/design-systems/linear-app). The page uses system-font fallbacks and no company marks. Color and typography tokens live in `src/style.css`, separate from anatomy, volume rendering and inference, so a later restyle need not replace the core workflow.
+
+## Render on your own Colab GPU
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/musetee/seg2med-demo/blob/main/colab/seg2med.ipynb)
+
+Select **Runtime → Change runtime type → T4 GPU**, run setup, choose CT / MR T1 GRE / MR T2 SPACE and an axial slice, then run and download the result. Rendering happens inside the visitor's Colab runtime, not the Space. There is no web server, tunnel, Drive mount, token prompt or result upload to this site. Colab's own sign-in, availability, limits and paid compute charges still apply; it is not guaranteed free or cheaper.
+
+The notebook defaults to this site's original 96³ phantom, bundled as tiny synthetic NIfTI files. Optional uploads accept **only publicly licensed or synthetic** aligned organ/tissue segmentations, with the documented TotalSegmentator label scheme. Never upload institutional or patient data to Colab. No public dataset has been selected or bundled. The notebook uses pinned MIT Space code and public `ddpm_ct256.pt` / `ddpm_mr256.pt` checkpoints; it does not publish or request private weights.
+
+The selected canonical RAS slice is resampled with nearest-neighbor interpolation to fit a 512² field of view, preserving physical aspect ratio, before the trained 0.5 model zoom. Output is **one 256² image**, not a generated 3D volume or calibrated HU/MR measurement. Download contains a comparison PNG, raw prior/output `.npy` arrays and provenance JSON. 500 steps is the full configured schedule; 50/100 are lower-fidelity quick runs.
+
+Developer checks (Python 3.10+; the normal frontend needs no Python packages):
+
+```sh
+python -m unittest discover -s colab -p 'test_*.py'
+# Optional real-model CPU smoke test; GPU is the intended notebook runtime.
+python -m venv .venv
+.venv/bin/python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/python -m pip install -r colab/requirements.txt
+SEG2MED_INTEGRATION=1 .venv/bin/python -m unittest discover -s colab -p 'test_*.py'
+OMP_NUM_THREADS=4 .venv/bin/python colab/seg2med_colab.py --allow-cpu --steps 1 --output-dir test-results/colab
+# Recreate the bundled phantom after changing its analytic geometry:
+npx tsx colab/export-phantom.ts
+```
+
+One-step CPU runs verify loading/inference/export, not image quality or the actual Colab GPU path. The notebook deliberately uses a fresh Python subprocess after installation so preloaded Colab NumPy versions cannot leak into inference.
 
 ## Data boundary
 
