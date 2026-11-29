@@ -74,6 +74,8 @@ h1>span{color:var(--accent)}
 .run-button:hover{filter:brightness(1.08)}
 .run-button>span{margin-left:16px}
 .gpu-note{display:block;color:var(--text-muted);font-size:8px;margin-top:13px}
+.colab-link{display:block;width:fit-content;margin:18px auto 0;font-size:11px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.colab-note{display:block;max-width:220px;margin:7px auto 0;color:var(--text-muted);font-size:9px;line-height:1.5}
 #result-image{max-width:100%;max-height:100%;object-fit:contain;padding:22px}
 #result-caption{position:absolute;bottom:12px;left:18px;font-size:10px;color:var(--accent);background:var(--bg);padding:4px 7px}
 .text-button{font-size:9px;color:var(--accent);background:none;padding:0;margin-left:auto;white-space:nowrap}

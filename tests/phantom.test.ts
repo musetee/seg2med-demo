@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'fflate';
-import { makePhantom, SIZE, TISSUES, signal, intensity, nifti, voxelAt } from '../src/phantom';
+import { readFile } from 'node:fs/promises';
+import { makePhantom, SIZE, TISSUES, signal, intensity, nifti, voxelAt, phantomFiles } from '../src/phantom';
+
+test('Colab inputs are exactly the website’s generated synthetic NIfTI anatomy',async()=>{
+ for(const [kind,file] of Object.entries(phantomFiles(makePhantom()))){
+  const bundled=await readFile(new URL(`../colab/phantom-${kind}.nii.gz`,import.meta.url));
+  assert.deepEqual(gunzipSync(bundled),gunzipSync(new Uint8Array(await file.arrayBuffer())));
+ }
+});
 
 test('original phantom has air, body and all designed organ labels',()=>{
  const volume=makePhantom();
