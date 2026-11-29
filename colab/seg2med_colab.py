@@ -35,11 +35,13 @@ def load_upstream():
 
 def prepare_labels(organs_path, tissues_path, slice_number, kind):
     """Validate a shared NIfTI grid, canonicalize to RAS, select one slice."""
+    if kind != "ct":
+        raise ValueError("Uploads require seg2med CT parameter-table IDs; convert native MR/other label schemas first.")
     import cv2
     import nibabel as nib
     import numpy as np
     import pandas as pd
-    from seg2med_physiosynth.simulator import DEFAULT_CT_PARAMETERS, DEFAULT_MR_PARAMETERS
+    from seg2med_physiosynth.simulator import DEFAULT_CT_PARAMETERS
 
     organs, tissues = nib.load(organs_path), nib.load(tissues_path)
     if len(organs.shape) != 3 or organs.shape != tissues.shape:
@@ -53,10 +55,10 @@ def prepare_labels(organs_path, tissues_path, slice_number, kind):
     for array in arrays:
         if not np.isfinite(array).all() or (array < 0).any() or not np.equal(array, np.floor(array)).all():
             raise ValueError("Segmentations must contain finite, nonnegative integer labels.")
-    table = pd.read_csv(DEFAULT_CT_PARAMETERS if kind == "ct" else DEFAULT_MR_PARAMETERS)
+    table = pd.read_csv(DEFAULT_CT_PARAMETERS)
     valid_organs = {0} | {int(value) for value in table["Order Number"] if 0 < value < 200}
     if not set(np.unique(arrays[0])).issubset(valid_organs):
-        raise ValueError("Unknown organ IDs. Use the selected CT/MR TotalSegmentator label set.")
+        raise ValueError("Unknown organ IDs. Use seg2med's CT parameter-table label set.")
     if not set(np.unique(arrays[1])).issubset({0, 1, 2, 3}):
         raise ValueError("Tissue IDs must be 0 background, 1 subcutaneous fat, 2 torso fat, 3 muscle.")
     if not any(array.any() for array in arrays):
@@ -80,10 +82,10 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
     import torch
     from huggingface_hub import hf_hub_download
 
-    if modality not in MODALITIES or kind not in {"ct", "mr"}:
-        raise ValueError("Choose CT, T1 or T2 output and a CT/MR input label set.")
-    if not 1 <= steps <= 500:
-        raise ValueError("DDPM steps must be between 1 and 500.")
+    if modality not in MODALITIES or kind != "ct":
+        raise ValueError("Choose CT, T1 or T2 output; inputs require seg2med CT parameter-table IDs.")
+    if steps != 500 and not (allow_cpu and steps == 1):
+        raise ValueError("DDPM requires 500 consecutive steps; only developer CPU smoke checks may use one step.")
     if not torch.cuda.is_available() and not allow_cpu:
         raise RuntimeError("No GPU connected. In Colab select Runtime > Change runtime type > T4 GPU, then reconnect.")
     load_upstream()
@@ -119,6 +121,7 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
         "code_repository": SPACE, "code_revision": CODE_REVISION,
         "model_repository": MODEL_REPO, "model_revision": MODEL_REVISION,
         "checkpoint": model_file, "modality": modality, "input_label_set": kind,
+        "input_schema": "seg2med_physiosynth/params_ct.csv (not native MR or arbitrary TotalSegmentator versions)",
         "canonical_source_shape": source_shape, "canonical_axial_slice_1_based": slice_number,
         "prior_shape": list(prior.shape), "output_shape": list(output.shape),
         "steps": steps, "seed": seed, "torch_version": torch.__version__,
@@ -162,7 +165,7 @@ if __name__ == "__main__":
     parser.add_argument("--organs", default=str(Path(__file__).with_name("phantom-organs.nii.gz")))
     parser.add_argument("--tissues", default=str(Path(__file__).with_name("phantom-tissue.nii.gz")))
     parser.add_argument("--modality", choices=MODALITIES, default="ct")
-    parser.add_argument("--kind", choices=["ct", "mr"], default="ct")
+    parser.add_argument("--kind", choices=["ct"], default="ct")
     parser.add_argument("--slice", type=int, default=51)
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--seed", type=int, default=0)
