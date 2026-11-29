@@ -13,6 +13,15 @@ class RendererTest(unittest.TestCase):
         cls.renderer = seg2med_colab
         cls.renderer.load_upstream()
 
+    def test_rejects_unmapped_native_mr_ids_instead_of_relabeling_anatomy(self):
+        root = Path(__file__).parent
+        with self.assertRaisesRegex(ValueError, "CT parameter-table IDs"):
+            self.renderer.prepare_labels(root / "phantom-organs.nii.gz", root / "phantom-tissue.nii.gz", 51, "mr")
+
+    def test_shortened_ddpm_schedule_is_not_offered_as_a_real_render(self):
+        with self.assertRaisesRegex(ValueError, "500 consecutive"):
+            self.renderer.render("unused", "unused", steps=50)
+
     def test_phantom_priors_use_the_real_tables_for_all_three_contrasts(self):
         import numpy as np
         from seg2med_app.simulation.modality_simulator import simulate_modality

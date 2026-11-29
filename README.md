@@ -23,11 +23,11 @@ The owner selected the restrained dark Linear direction from [OpenDesign](https:
 
 Select **Runtime → Change runtime type → T4 GPU**, run setup, choose CT / MR T1 GRE / MR T2 SPACE and an axial slice, then run and download the result. Rendering happens inside the visitor's Colab runtime, not the Space. There is no web server, tunnel, Drive mount, token prompt or result upload to this site. Colab's own sign-in, availability, limits and paid compute charges still apply; it is not guaranteed free or cheaper.
 
-The notebook defaults to this site's original 96³ phantom, bundled as tiny synthetic NIfTI files. Optional uploads accept **only publicly licensed or synthetic** aligned organ/tissue segmentations, with the documented TotalSegmentator label scheme. Never upload institutional or patient data to Colab. No public dataset has been selected or bundled. The notebook uses pinned MIT Space code and public `ddpm_ct256.pt` / `ddpm_mr256.pt` checkpoints; it does not publish or request private weights.
+The notebook defaults to this site's original 96³ phantom, bundled as tiny synthetic NIfTI files. Optional uploads accept **only publicly licensed or synthetic** aligned organ/tissue segmentations in seg2med's exact CT parameter-table schema. Native MR or other TotalSegmentator versions require conversion first; all three output contrasts remain supported. Never upload institutional or patient data to Colab. No public dataset has been selected or bundled. The notebook uses pinned MIT Space code and public `ddpm_ct256.pt` / `ddpm_mr256.pt` checkpoints; it does not publish or request private weights.
 
-The selected canonical RAS slice is resampled with nearest-neighbor interpolation to fit a 512² field of view, preserving physical aspect ratio, before the trained 0.5 model zoom. Output is **one 256² image**, not a generated 3D volume or calibrated HU/MR measurement. Download contains a comparison PNG, raw prior/output `.npy` arrays and provenance JSON. 500 steps is the full configured schedule; 50/100 are lower-fidelity quick runs.
+The selected canonical RAS slice is resampled with nearest-neighbor interpolation to fit a 512² field of view, preserving physical aspect ratio, before the trained 0.5 model zoom. Output is **one 256² image**, not a generated 3D volume or calibrated HU/MR measurement. Download contains a comparison PNG, raw prior/output `.npy` arrays and provenance JSON. Real renders use **all 500 consecutive DDPM steps**: the pinned scheduler cannot correctly skip timesteps.
 
-Developer checks (Python 3.10+; the normal frontend needs no Python packages):
+Developer checks (Python 3.10–3.12; the normal frontend needs no Python packages):
 
 ```sh
 python -m unittest discover -s colab -p 'test_*.py'
@@ -41,7 +41,7 @@ OMP_NUM_THREADS=4 .venv/bin/python colab/seg2med_colab.py --allow-cpu --steps 1 
 npx tsx colab/export-phantom.ts
 ```
 
-One-step CPU runs verify loading/inference/export, not image quality or the actual Colab GPU path. The notebook deliberately uses a fresh Python subprocess after installation so preloaded Colab NumPy versions cannot leak into inference.
+One-step CPU runs verify loading/inference/export, not image quality or the actual Colab GPU path. The notebook creates an isolated **Python 3.11** environment with pinned PyTorch 2.8/CUDA 12.8 and scientific packages, independent of the host Colab kernel version (including Python 3.13). CUDA 12.8 includes Blackwell support for newer Colab GPUs as well as T4. Initial setup downloads that environment; no kernel restart is needed.
 
 ## Data boundary
 

@@ -1,4 +1,4 @@
-# Reuse Colab's preinstalled, matching torch/torchvision GPU runtime.
+# Notebook bootstrap installs matching torch/torchvision in isolated Python 3.11.
 # Scientific/inference versions match the existing seg2med Space.
 huggingface-hub==0.36.0
 monai==1.3.1
