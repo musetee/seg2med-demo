@@ -27,6 +27,10 @@ The notebook defaults to this site's original 96³ phantom, bundled as tiny synt
 
 The selected canonical RAS slice is resampled with nearest-neighbor interpolation to fit a 512² field of view, preserving physical aspect ratio, before the trained 0.5 model zoom. Output is **one 256² image**, not a generated 3D volume or calibrated HU/MR measurement. Download contains a comparison PNG, raw prior/output `.npy` arrays and provenance JSON. Real renders use **all 500 consecutive DDPM steps**: the pinned scheduler cannot correctly skip timesteps.
 
+**Model selection:** `Standard CT/MR 256` remains the default (`ddpm_ct256.pt` for CT; `ddpm_mr256.pt` for T1/T2). Opt into **Experimental multimodal ntxent** to use the public `ntxent16_model_100.pt` checkpoint for all three contrasts. Its conditioning is the selected modality's physics prior, not a class embedding. This research option is not validated for image quality or clinical use; it uses the same 256² slice pipeline. The exported provenance records the exact checkpoint and experimental flag. The website's **Run DDPM** button still uses the original Space, not this experimental model.
+
+**No GPU allocated?** Accept Colab's CPU runtime to get a physics-only preview automatically. It exports segmentation + prior PNG, prior arrays and provenance, **not a DDPM image**; no checkpoint is downloaded. A short DDPM schedule would be mathematically invalid with the pinned scheduler, so we never present it as a CPU substitute. Reconnect a GPU and rerun setup for real rendering. Developers can try the same CPU path with `python colab/seg2med_colab.py --physics-only --output-dir seg2med-preview`.
+
 Developer checks (Python 3.10–3.12; the normal frontend needs no Python packages):
 
 ```sh

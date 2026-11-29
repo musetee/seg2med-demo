@@ -13,6 +13,16 @@ MODEL_REVISION = "d784277ed52a33b02994db109d2fb4d8addbb002"
 MODALITIES = {"ct": 0, "t1": 1, "t2": 2}
 
 
+def checkpoint_for(modality, model="standard"):
+    if modality not in MODALITIES:
+        raise ValueError("Choose ct, t1 or t2 output.")
+    if model == "experimental":
+        return "ntxent16_model_100.pt"
+    if model != "standard":
+        raise ValueError("Choose standard or experimental model.")
+    return "ddpm_ct256.pt" if modality == "ct" else "ddpm_mr256.pt"
+
+
 def load_upstream():
     from huggingface_hub import snapshot_download
 
@@ -76,8 +86,37 @@ def prepare_labels(organs_path, tissues_path, slice_number, kind):
     return *fitted, list(organs.shape)
 
 
+def prepare_prior(organs_path, tissues_path, modality, kind, slice_number):
+    import numpy as np
+    load_upstream()
+    from seg2med_app.simulation.modality_simulator import simulate_modality
+    from seg2med_physiosynth.simulator import create_body_contour, merge_segmentations
+
+    if modality not in MODALITIES:
+        raise ValueError("Choose ct, t1 or t2 output.")
+    organs, tissues, source_shape = prepare_labels(organs_path, tissues_path, slice_number, kind)
+    contour = create_body_contour(((organs > 0) | (tissues > 0)).astype(np.uint8), .5, min_area=0)
+    labels = merge_segmentations(organs, tissues)
+    prior = simulate_modality(contour, MODALITIES[modality], labels, kind)
+    if not np.isfinite(prior).all():
+        raise ValueError("Physics simulation produced nonfinite values.")
+    return labels, prior, source_shape
+
+
+def preview(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=51):
+    labels, prior, source_shape = prepare_prior(organs_path, tissues_path, modality, kind, slice_number)
+    return labels, prior, None, {
+        "mode": "physics-only", "checkpoint": None, "steps": 0,
+        "code_repository": SPACE, "code_revision": CODE_REVISION,
+        "modality": modality, "input_label_set": kind,
+        "canonical_source_shape": source_shape, "canonical_axial_slice_1_based": slice_number,
+        "prior_shape": list(prior.shape), "output_shape": None, "device": "cpu",
+        "scope": "CPU physics preview only. No DDPM model or checkpoint was run; not a clinical image.",
+    }
+
+
 def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=51,
-           steps=500, seed=0, allow_cpu=False):
+           steps=500, seed=0, allow_cpu=False, model="standard"):
     import numpy as np
     import torch
     from huggingface_hub import hf_hub_download
@@ -88,20 +127,13 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
         raise ValueError("DDPM requires 500 consecutive steps; only developer CPU smoke checks may use one step.")
     if not torch.cuda.is_available() and not allow_cpu:
         raise RuntimeError("No GPU connected. In Colab select Runtime > Change runtime type > T4 GPU, then reconnect.")
-    load_upstream()
+    model_file = checkpoint_for(modality, model)
+    labels, prior, source_shape = prepare_prior(organs_path, tissues_path, modality, kind, slice_number)
     from seg2med_app.inference import infer_slice, load_inference_config
-    from seg2med_app.simulation.modality_simulator import simulate_modality
-    from seg2med_physiosynth.simulator import create_body_contour, merge_segmentations
     from seg2med_train.networks.ddpm import seg2med_ddpm
-
-    organs, tissues, source_shape = prepare_labels(organs_path, tissues_path, slice_number, kind)
-    contour = create_body_contour(((organs > 0) | (tissues > 0)).astype(np.uint8), .5, min_area=0)
-    labels = merge_segmentations(organs, tissues)
-    prior = simulate_modality(contour, MODALITIES[modality], labels, kind)
-    if not np.isfinite(prior).all():
-        raise ValueError("Physics simulation produced nonfinite values.")
-    model_file = "ddpm_ct256.pt" if modality == "ct" else "ddpm_mr256.pt"
     checkpoint = hf_hub_download(MODEL_REPO, model_file, revision=MODEL_REVISION, token=False)
+    # ntxent is prior-conditioned (no class embedding): use the same strict-
+    # loading DDPM architecture, not the class-conditioned multimodal preset.
     config = load_inference_config("DDPM", checkpoint)
     config.GPU_ID = [0]  # Colab exposes one GPU, not the lab preset's cuda:2.
     config.dataset.zoom = [.5, .5, 1.0]
@@ -118,9 +150,11 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
     if output.shape != (256, 256) or not np.isfinite(output).all():
         raise ValueError("The model did not return a finite 256² slice.")
     metadata = {
+        "mode": "ddpm",
         "code_repository": SPACE, "code_revision": CODE_REVISION,
         "model_repository": MODEL_REPO, "model_revision": MODEL_REVISION,
         "checkpoint": model_file, "modality": modality, "input_label_set": kind,
+        "model_variant": model, "experimental": model == "experimental",
         "input_schema": "seg2med_physiosynth/params_ct.csv (not native MR or arbitrary TotalSegmentator versions)",
         "canonical_source_shape": source_shape, "canonical_axial_slice_1_based": slice_number,
         "prior_shape": list(prior.shape), "output_shape": list(output.shape),
@@ -132,6 +166,14 @@ def render(organs_path, tissues_path, *, modality="ct", kind="ct", slice_number=
     return labels, prior, output, metadata
 
 
+def prepare_output_dir(output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty output directory so artifacts from separate runs cannot mix; existing files were not changed.")
+    return output_dir
+
+
 def save_result(result, output_dir):
     import matplotlib
     matplotlib.use("Agg")
@@ -139,12 +181,14 @@ def save_result(result, output_dir):
     import numpy as np
 
     labels, prior, output, metadata = result
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4), facecolor="#08090a")
-    for axis, image, title, cmap in zip(axes, (labels, prior, output),
-            ("Segmentation", "Physics prior", "DDPM · " + metadata["modality"].upper()),
-            ("tab20", "gray", "gray")):
+    output_dir = prepare_output_dir(output_dir)
+    images = [labels, prior]
+    titles = ["Segmentation", "Physics prior · CPU preview" if output is None else "Physics prior"]
+    if output is not None:
+        images.append(output)
+        titles.append("DDPM · " + metadata["modality"].upper())
+    fig, axes = plt.subplots(1, len(images), figsize=(4 * len(images), 4), facecolor="#08090a")
+    for axis, image, title, cmap in zip(axes, images, titles, ("tab20", "gray", "gray")):
         axis.imshow(image.T, origin="lower", cmap=cmap, interpolation="nearest")
         axis.set_title(title, color="#f7f8f8")
         axis.axis("off")
@@ -152,10 +196,13 @@ def save_result(result, output_dir):
     fig.savefig(output_dir / "comparison.png", dpi=150, facecolor=fig.get_facecolor())
     plt.close(fig)
     np.save(output_dir / "prior.npy", prior)
-    np.save(output_dir / "ddpm.npy", output)
+    files = ["comparison.png", "prior.npy", "provenance.json"]
+    if output is not None:
+        np.save(output_dir / "ddpm.npy", output)
+        files.append("ddpm.npy")
     (output_dir / "provenance.json").write_text(json.dumps(metadata, indent=2) + "\n")
     with zipfile.ZipFile(output_dir / "seg2med-render.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in ("comparison.png", "prior.npy", "ddpm.npy", "provenance.json"):
+        for name in files:
             archive.write(output_dir / name, name)
     return output_dir
 
@@ -165,14 +212,22 @@ if __name__ == "__main__":
     parser.add_argument("--organs", default=str(Path(__file__).with_name("phantom-organs.nii.gz")))
     parser.add_argument("--tissues", default=str(Path(__file__).with_name("phantom-tissue.nii.gz")))
     parser.add_argument("--modality", choices=MODALITIES, default="ct")
+    parser.add_argument("--model", choices=["standard", "experimental"], default="standard")
     parser.add_argument("--kind", choices=["ct"], default="ct")
     parser.add_argument("--slice", type=int, default=51)
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--allow-cpu", action="store_true", help="Slow developer smoke testing only.")
+    parser.add_argument("--physics-only", action="store_true", help="CPU prior preview without loading a DDPM checkpoint.")
     args = parser.parse_args()
-    result = render(args.organs, args.tissues, modality=args.modality, kind=args.kind,
-                    slice_number=args.slice, steps=args.steps, seed=args.seed, allow_cpu=args.allow_cpu)
+    prepare_output_dir(args.output_dir)
+    if args.physics_only:
+        print("CPU physics preview only: no DDPM model/checkpoint will run.", flush=True)
+        result = preview(args.organs, args.tissues, modality=args.modality, kind=args.kind, slice_number=args.slice)
+    else:
+        result = render(args.organs, args.tissues, modality=args.modality, kind=args.kind,
+                        slice_number=args.slice, steps=args.steps, seed=args.seed, allow_cpu=args.allow_cpu,
+                        model=args.model)
     save_result(result, args.output_dir)
     print("Saved comparison, raw arrays and provenance in " + args.output_dir)
