@@ -13,6 +13,10 @@ npm ci && npm run dev
 - **Run DDPM** uploads only that generated phantom's NIfTI labels, uses an isolated Gradio session, builds the selected axial slice, requests the Space's physics simulation, then runs its real DDPM. It never calls the Space's patient-sample loader.
 - The model currently returns **one 2D axial slice**, not a full generated 3D volume. Results retain the contrast/slice they were generated for. No procedural texture or preview is presented as DDPM output. GPU quotas, checkpoint compatibility and Space uptime may prevent a run; errors stay visible.
 
+## Visual direction
+
+The owner selected the restrained dark Linear direction from [OpenDesign](https://github.com/nexu-io/open-design/tree/main/design-systems/linear-app). The page uses system-font fallbacks and no company marks. Color and typography tokens live in `src/style.css`, separate from anatomy, volume rendering and inference, so a later restyle need not replace the core workflow.
+
 ## Data boundary
 
 This repository contains code and original programmatic geometry only. Do not add patient/institutional data, clinical examples without an explicit public license, secrets, private integration code, plans or study records. There is intentionally no arbitrary file upload on this public frontend. Development plans and private data configurations belong in the private `musetee/seg2med-dev` repository, not here. No analytics are installed.
