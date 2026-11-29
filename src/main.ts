@@ -1,9 +1,12 @@
 import './style.css';
+import './design-studies.css';
 import { SIZE, TISSUES, makePhantom, type Modality, type Plane } from './phantom';
 import { VolumeViewer } from './viewer';
 import { runPhantom, SPACE_URL } from './backend';
 
 const cube=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>`;
+const design=new URLSearchParams(location.search).get('design');
+if(design && ['editorial','linear','apple','ibm'].includes(design))document.documentElement.dataset.design=design;
 document.querySelector<HTMLDivElement>('#app')!.innerHTML=`
 <header class="topbar"><a href="#" class="brand">${cube}<strong>seg2med</strong><span class="brand-divider"></span><span class="brand-description">Anatomy-guided synthesis</span></a><nav><a href="${SPACE_URL}" target="_blank" rel="noopener">Original Space ↗</a><a href="https://github.com/seg2med/seg2med" target="_blank" rel="noopener">Research code ↗</a></nav></header>
 <main>
