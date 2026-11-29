@@ -3,6 +3,7 @@ import { phantomFiles, type Modality } from './phantom';
 
 export const SPACE='Zeyu0601/seg2med-demo';
 export const SPACE_URL='https://huggingface.co/spaces/'+SPACE;
+export const SPACE_HOST='https://zeyu0601-seg2med-demo.hf.space';
 const MODALITY={ct:0,t1:1,t2:2};
 export interface RunResult {output:string;prior:string;label:string;}
 
@@ -17,9 +18,11 @@ function imageUrl(value:unknown):string {
 /** One isolated Gradio session; uploads ONLY the programmatically generated phantom. */
 export async function runPhantom(labels:Uint8Array,modality:Modality,slice:number,onStatus:(s:string)=>void):Promise<RunResult>{
   let client:Awaited<ReturnType<typeof Client.connect>>|undefined;
+  let timer:ReturnType<typeof setTimeout>|undefined;
   try {
+    const execute=async()=>{
     onStatus('Connecting to the Hugging Face Space…');
-    client=await Client.connect(SPACE);
+    client=await Client.connect(SPACE_HOST,{events:['data','status'],record_history:false});
     const files=phantomFiles(labels);
     onStatus('Sending the original digital phantom. No patient data.');
     await client.predict('/upload_callback',{
@@ -50,5 +53,9 @@ export async function runPhantom(labels:Uint8Array,modality:Modality,slice:numbe
     }
     if(!output)throw new Error('DDPM finished without an image. Try the original Space.');
     return {output,prior,label:imageUrl(sceneData[1])};
-  } finally {client?.close();}
+    };
+    return await Promise.race([execute(),new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('The Space did not finish within five minutes. Retry later or open the original Space.')),300_000);
+    })]);
+  } finally {clearTimeout(timer);client?.close();}
 }

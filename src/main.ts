@@ -74,7 +74,7 @@ async function run(){
     $('result-footer').textContent='Real DDPM output · 2D slice';$('rerun').hidden=false;
     $('status').textContent=`DDPM complete: ${captured.modality.toUpperCase()}, axial slice ${captured.slice+1}. Result stays fixed when you explore other slices or contrasts.`;
   } catch(error){
-    $('status').textContent=`Live run unavailable: ${error instanceof Error?error.message:'Please try the original Space.'} No illustrative image has been substituted.`;
+    $('status').textContent=`Live run unavailable: ${error instanceof Error?error.message:'The Space could not complete the request.'} Retry or open “Original Space” above. No illustrative image has been substituted.`;
   } finally {
     running=false;button.disabled=false;button.innerHTML='Run DDPM <span>↗</span>';
     $<HTMLButtonElement>('rerun').disabled=false;
