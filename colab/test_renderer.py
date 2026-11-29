@@ -52,6 +52,19 @@ class RendererTest(unittest.TestCase):
             with zipfile.ZipFile(output / "seg2med-render.zip") as archive:
                 self.assertEqual(set(archive.namelist()), {"comparison.png", "prior.npy", "provenance.json"})
 
+    def test_export_refuses_to_mix_runs_without_deleting_previous_artifacts(self):
+        import numpy as np
+        result = (np.zeros((4, 4)), np.ones((4, 4)), None, {"modality": "ct"})
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "ddpm.npy").write_bytes(b"previous model artifact")
+            (output / "provenance.json").write_text("previous provenance")
+            with self.assertRaisesRegex(ValueError, "empty output directory"):
+                self.renderer.save_result(result, directory)
+            self.assertEqual((output / "ddpm.npy").read_bytes(), b"previous model artifact")
+            self.assertEqual((output / "provenance.json").read_text(), "previous provenance")
+            self.assertEqual(len(list(output.iterdir())), 2)
+
     def test_phantom_priors_use_the_real_tables_for_all_three_contrasts(self):
         import numpy as np
         from seg2med_app.simulation.modality_simulator import simulate_modality

@@ -175,6 +175,8 @@ def save_result(result, output_dir):
     labels, prior, output, metadata = result
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty output directory so artifacts from separate runs cannot mix; existing files were not changed.")
     images = [labels, prior]
     titles = ["Segmentation", "Physics prior · CPU preview" if output is None else "Physics prior"]
     if output is not None:
