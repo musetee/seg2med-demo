@@ -24,7 +24,8 @@ function ellipsoid(x:number,y:number,z:number,cx:number,cy:number,cz:number,rx:n
 export function makePhantom() {
   const labels = new Uint8Array(SIZE**3);
   for (let z=0; z<SIZE; z++) for (let y=0; y<SIZE; y++) for(let x=0; x<SIZE; x++) {
-    const X=2*x/(SIZE-1)-1, Y=2*y/(SIZE-1)-1, Z=2*z/(SIZE-1)-1;
+    // Shape equations use image-style left/posterior axes; export is RAS.
+    const X=1-2*x/(SIZE-1), Y=1-2*y/(SIZE-1), Z=2*z/(SIZE-1)-1;
     let label=0;
     const taper=1-.12*Z+.035*Math.sin(Z*5);
     if (ellipsoid(X,Y,Z,0,0,0,.83*taper,.61*taper,1.32)) {

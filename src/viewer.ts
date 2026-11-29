@@ -56,6 +56,7 @@ export class VolumeViewer {
   private modality:Modality='ct';
   constructor(private element:HTMLElement,private labels:Uint8Array,private segmentation:boolean,onMove:()=>void) {
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+    this.renderer.setClearColor(0x0a0d11);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
     this.renderer.domElement.setAttribute('aria-label',segmentation?'Rotatable 3D anatomical segmentation':'Rotatable 3D physics-informed prior');
     this.renderer.domElement.setAttribute('role','img');
@@ -71,7 +72,7 @@ export class VolumeViewer {
       side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:this.lut},eye:{value:new THREE.Vector3()},cut:{value:.03},cutaway:{value:true}}});
     this.mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
     this.mesh.scale.set(2,1.7,2.8);this.scene.add(this.mesh);
-    this.camera.up.set(0,0,1);this.camera.position.set(2.4,-4,2.5);
+    this.camera.up.set(0,0,1);this.camera.position.set(-2.4,4,2.5);
     this.controls=new OrbitControls(this.camera,this.renderer.domElement);
     this.controls.enablePan=false;this.controls.minDistance=3;this.controls.maxDistance=9;
     this.controls.addEventListener('change',()=>{this.render();onMove();});
@@ -79,7 +80,7 @@ export class VolumeViewer {
     this.palette();this.resize();
   }
   sync(other:VolumeViewer){this.camera.position.copy(other.camera.position);this.camera.quaternion.copy(other.camera.quaternion);this.render();}
-  reset(){this.controls.reset();this.camera.position.set(2.4,-4,2.5);this.controls.update();this.render();}
+  reset(){this.controls.reset();this.camera.position.set(-2.4,4,2.5);this.controls.update();this.render();}
   update(modality:Modality,slice:number,plane:Plane,mode3d:boolean,cutaway:boolean){
     this.modality=modality;this.slice=slice;this.plane=plane;this.mode3d=mode3d;
     this.renderer.domElement.hidden=!mode3d;this.sliceCanvas.hidden=mode3d;
