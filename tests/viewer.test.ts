@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { intensity, SIZE, voxelAt } from '../src/phantom';
-import { VolumeViewer } from '../src/viewer';
+import { topOrientation, VolumeViewer } from '../src/viewer';
 
 test('both viewers draw 2D slices without WebGL 2', t=>{
   const createCanvas=()=>{
@@ -36,4 +36,14 @@ test('both viewers draw 2D slices without WebGL 2', t=>{
     viewer.update('ct',50,'axial',true,true);
     assert(canvases.every(canvas=>canvas.hidden));
   }
+});
+
+test('slice top is anterior on axial and superior on coronal and sagittal',()=>{
+ assert.equal(topOrientation('axial',false),'A');
+ assert.equal(topOrientation('coronal',false),'S');
+ assert.equal(topOrientation('sagittal',false),'S');
+});
+
+test('3D viewer keeps its superior label',()=>{
+ assert.equal(topOrientation('axial',true),'S');
 });

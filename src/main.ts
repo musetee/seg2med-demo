@@ -1,6 +1,6 @@
 import './style.css';
 import { SIZE, TISSUES, makePhantom, type Modality, type Plane } from './phantom';
-import { VolumeViewer } from './viewer';
+import { topOrientation, VolumeViewer } from './viewer';
 import { runPhantom, SPACE_URL } from './backend';
 
 const COLAB_URL='https://colab.research.google.com/github/musetee/seg2med-demo/blob/main/colab/seg2med.ipynb';
@@ -44,6 +44,7 @@ function update(){
   $<HTMLSelectElement>('plane').value=plane;
   document.querySelectorAll<HTMLButtonElement>('[data-modality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modality===modality)));
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(mode3d?'3d':'slice'))));
+  document.querySelectorAll('.orientation').forEach(el=>el.textContent=topOrientation(plane,mode3d));
   document.querySelectorAll('.view-caption').forEach((el,i)=>{
     const viewer=i?prior:segmentation;
     el.textContent=!mode3d?`${plane} · slice ${slice+1}`:!viewer.has3D?'3D unavailable · WebGL 2 required':`3D · ${i?'synchronized view':'drag to rotate'}`;

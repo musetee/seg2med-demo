@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SIZE, TISSUES, intensity, voxelAt, type Modality, type Plane } from './phantom';
 
+export function topOrientation(plane:Plane,mode3d:boolean) {
+  return !mode3d&&plane==='axial'?'A':'S';
+}
+
 const vertexShader=`
 out vec3 pos;
 void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
