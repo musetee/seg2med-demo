@@ -138,24 +138,26 @@ main{padding:0 5%}
 h1{letter-spacing:-1.8px;font-size:38px;max-width:400px}
 .eyebrow{font-size:8px;letter-spacing:1.4px}
 .lede{font-size:12px}
+.workspace{display:flex;flex-direction:column;overflow:clip}
 .toolbar{flex-wrap:wrap;gap:15px;padding:15px}
 .case-title{flex:1}
 .modality-control{order:3;width:100%;justify-content:space-between}
 .control-label{display:block;font-size:8px}
 .segmented button{padding:8px 18px}
 .view-toggle button{font-size:9px;padding:7px 9px}
-.pipeline{grid-template-columns:1fr}
+.pipeline{order:2;grid-template-columns:1fr}
 .stage+.stage{border-left:0;border-top:1px solid var(--border)}
 .stage-heading{height:70px;padding:16px 18px}
 .stage-type{display:block}
 .viewport{height:300px}
 .stage-footer{min-height:41px;padding:11px 18px;font-size:10px}
 .arrow{transform:rotate(90deg)}
-.slice-toolbar{flex-wrap:wrap;gap:15px;padding:16px}
+.slice-toolbar{order:1;position:sticky;top:0;z-index:10;background:var(--surface);border-top:0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px 14px;padding:12px 15px}
 .slice-control{order:-1;flex-basis:100%;gap:12px}
 .plane-control{flex:1}
+.cut-control:has(input:disabled){opacity:.45}
 .reset-button>span{display:none}
-.status-bar{padding:11px 16px;font-size:9px}
+.status-bar{order:3;padding:11px 16px;font-size:9px}
 .under-workspace{padding:17px 0}
 .legend{gap:12px;font-size:9px}
 .explanation{grid-template-columns:1fr;gap:28px;margin:28px 0 35px}
