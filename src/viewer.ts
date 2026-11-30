@@ -6,6 +6,8 @@ export function topOrientation(plane:Plane,mode3d:boolean) {
   return !mode3d&&plane==='axial'?'A':'S';
 }
 
+const cutNormals: Record<Plane,[number,number,number]>={axial:[0,0,1],coronal:[0,1,0],sagittal:[1,0,0]};
+
 const vertexShader=`
 out vec3 pos;
 void main(){pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
@@ -15,7 +17,9 @@ precision highp sampler3D;
 uniform sampler3D volume;
 uniform sampler2D palette;
 uniform vec3 eye;
+uniform vec3 cutNormal;
 uniform float cut;
+uniform float cutSide;
 uniform bool cutaway;
 in vec3 pos;
 out vec4 outputColor;
@@ -30,14 +34,15 @@ void main(){
  vec4 sum=vec4(0.0);
  for(int i=0;i<200;i++){
    vec3 p=eye+direction*(max(near,0.0)+(float(i)+.5)*dt);
-   if(cutaway && p.z>cut)continue;
+   float distanceToCut=(dot(p,cutNormal)-cut)*cutSide;
+   if(cutaway && distanceToCut>0.0)continue;
    float label=tissue(p)*255.0;
    if(label<.5)continue;
    vec4 col=texture(palette,vec2((label+.5)/10.0,.5));
    float e=.011;
    vec3 normal=vec3(tissue(p+vec3(e,0,0))-tissue(p-vec3(e,0,0)),tissue(p+vec3(0,e,0))-tissue(p-vec3(0,e,0)),tissue(p+vec3(0,0,e))-tissue(p-vec3(0,0,e)));
    float light=length(normal)>.001?.68+.32*abs(dot(normalize(normal),normalize(vec3(-.6,-.8,1.0)))):.85;
-   if(cutaway && abs(p.z-cut)<.009){col.a=max(col.a,.7);light=1.0;}
+   if(cutaway && abs(distanceToCut)<.009){col.a=max(col.a,.7);light=1.0;}
    col.rgb*=light;
    sum.rgb+=(1.0-sum.a)*col.a*col.rgb;
    sum.a+=(1.0-sum.a)*col.a;
@@ -86,7 +91,7 @@ export class VolumeViewer {
     const lut=new THREE.DataTexture(new Uint8Array(40),10,1);
     lut.minFilter=lut.magFilter=THREE.NearestFilter;
     const material=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader,fragmentShader,
-      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:lut},eye:{value:new THREE.Vector3()},cut:{value:.03},cutaway:{value:true}}});
+      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:lut},eye:{value:new THREE.Vector3()},cutNormal:{value:new THREE.Vector3(...cutNormals.axial)},cut:{value:0},cutSide:{value:1},cutaway:{value:true}}});
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
     mesh.scale.set(2,1.7,2.8);this.scene.add(mesh);
     this.camera.up.set(0,0,1);this.camera.position.set(-2.4,4,2.5);
@@ -110,8 +115,7 @@ export class VolumeViewer {
     if(this.volume){
       const {renderer,mesh,lut}=this.volume;
       renderer.domElement.hidden=!mode3d;
-      // The 3D cut is always axial; other planes are inspected in slice mode.
-      mesh.material.uniforms.cut.value=slice/(SIZE-1)-.5;
+      mesh.material.uniforms.cutNormal.value.set(...cutNormals[plane]);
       mesh.material.uniforms.cutaway.value=cutaway;
       this.palette(lut);
     }
@@ -135,7 +139,11 @@ export class VolumeViewer {
       if(!this.volume)return;
       const {mesh,renderer}=this.volume;
       mesh.updateMatrixWorld();
-      mesh.material.uniforms.eye.value.copy(mesh.worldToLocal(this.camera.position.clone()));
+      const {eye,cutNormal,cut,cutSide}=mesh.material.uniforms;
+      eye.value.copy(mesh.worldToLocal(this.camera.position.clone()));
+      const firstEdge=this.slice/SIZE-.5,lastEdge=(this.slice+1)/SIZE-.5;
+      cutSide.value=eye.value.dot(cutNormal.value)>=(firstEdge+lastEdge)/2?1:-1;
+      cut.value=cutSide.value===1?lastEdge:firstEdge;
       renderer.render(this.scene,this.camera);
     } else {
       const ctx=this.sliceCanvas.getContext('2d')!, image=ctx.createImageData(SIZE,SIZE);
