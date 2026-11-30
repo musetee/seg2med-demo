@@ -26,11 +26,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML=`
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const labels=makePhantom();
 let modality:Modality='ct',plane:Plane='axial',slice=50,mode3d=true;
-let segmentation:VolumeViewer|undefined,prior:VolumeViewer|undefined;
-try {
-  segmentation=new VolumeViewer($('seg-view'),labels,true,()=>{if(segmentation&&prior)prior.sync(segmentation);});
-  prior=new VolumeViewer($('prior-view'),labels,false,()=>{if(segmentation&&prior)segmentation.sync(prior);});
-} catch {
+const segmentation=new VolumeViewer($('seg-view'),labels,true,()=>{prior.sync(segmentation);});
+const prior=new VolumeViewer($('prior-view'),labels,false,()=>{segmentation.sync(prior);});
+if(!segmentation.has3D||!prior.has3D){
   $('status').textContent='3D rendering needs WebGL 2. Try a current browser with hardware acceleration.';
 }
 const stories={
@@ -39,15 +37,18 @@ const stories={
   t2:{title:'Let the fluid stand out.',description:'T2 weighting emphasizes transverse relaxation. Long-T2 fluid becomes bright, while rapidly decaying signals become dark. The geometry stays exactly the same.',subtitle:'Transverse relaxation',type:'MR / T2 SPACE',footer:'Illustrative spin-echo signal',label:'ILLUSTRATIVE T2 PRIOR',units:'a.u.',equation:'ρ (1 − e⁻ᵀᴿ/ᵀ¹) e⁻ᵀᴱ/ᵀ² · TR 2000 ms · TE 150 ms',bars:[['Fluid',95,'bright'],['Kidney',34,'mid'],['Muscle',5,'low'],['Bone',1,'dark']]},
 };
 function update(){
-  segmentation?.update(modality,slice,plane,mode3d,$<HTMLInputElement>('cutaway').checked);
-  prior?.update(modality,slice,plane,mode3d,$<HTMLInputElement>('cutaway').checked);
+  segmentation.update(modality,slice,plane,mode3d,$<HTMLInputElement>('cutaway').checked);
+  prior.update(modality,slice,plane,mode3d,$<HTMLInputElement>('cutaway').checked);
   $('slice-value').textContent=String(slice+1);
   $<HTMLInputElement>('slice').value=String(slice);
   $<HTMLSelectElement>('plane').value=plane;
   document.querySelectorAll<HTMLButtonElement>('[data-modality]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modality===modality)));
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(mode3d?'3d':'slice'))));
-  document.querySelectorAll('.view-caption').forEach((el,i)=>el.textContent=mode3d?`3D · ${i?'synchronized view':'drag to rotate'}`:`${plane} · slice ${slice+1}`);
-  $<HTMLInputElement>('cutaway').disabled=!mode3d;
+  document.querySelectorAll('.view-caption').forEach((el,i)=>{
+    const viewer=i?prior:segmentation;
+    el.textContent=!mode3d?`${plane} · slice ${slice+1}`:!viewer.has3D?'3D unavailable · WebGL 2 required':`3D · ${i?'synchronized view':'drag to rotate'}`;
+  });
+  $<HTMLInputElement>('cutaway').disabled=!mode3d||(!segmentation.has3D&&!prior.has3D);
   const story=stories[modality];
   for(const [id,key] of [['contrast-title','title'],['contrast-description','description'],['prior-subtitle','subtitle'],['prior-type','type'],['prior-footer','footer'],['signal-label','label'],['signal-units','units'],['equation','equation']] as const)$(id).textContent=story[key];
   $('signal-bars').innerHTML=story.bars.map(([name,value,text])=>`<div class="signal-row"><span>${name}</span><div><i style="width:${value}%"></i></div><span>${text}</span></div>`).join('');
@@ -57,7 +58,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b=>b.addEven
 $('slice').addEventListener('input',e=>{slice=Number((e.target as HTMLInputElement).value);update();});
 $('plane').addEventListener('change',e=>{plane=(e.target as HTMLSelectElement).value as Plane;mode3d=false;update();});
 $('cutaway').addEventListener('change',update);
-$('reset').addEventListener('click',()=>{slice=50;plane='axial';segmentation?.reset();prior?.reset();update();});
+$('reset').addEventListener('click',()=>{slice=50;plane='axial';segmentation.reset();prior.reset();update();});
 let running=false;
 function updateRunControls(){
   const axial=plane==='axial';
