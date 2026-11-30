@@ -52,73 +52,99 @@ void main(){
 }`;
 
 export class VolumeViewer {
-  private renderer: THREE.WebGLRenderer;
+  private readonly volume;
   private scene=new THREE.Scene();
   readonly camera=new THREE.PerspectiveCamera(34,1,.01,100);
-  readonly controls: OrbitControls;
-  private mesh: THREE.Mesh<THREE.BoxGeometry,THREE.ShaderMaterial>;
-  private lut: THREE.DataTexture;
   private sliceCanvas=document.createElement('canvas');
   private mode3d=true;
   private plane:Plane='axial';
   private slice=50;
   private modality:Modality='ct';
   constructor(private element:HTMLElement,private labels:Uint8Array,private segmentation:boolean,onMove:()=>void) {
-    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-    this.renderer.setClearColor(0x0a0d11);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-    this.renderer.domElement.setAttribute('aria-label',segmentation?'Rotatable 3D anatomical segmentation':'Rotatable 3D physics-informed prior');
-    this.renderer.domElement.setAttribute('role','img');
-    element.append(this.renderer.domElement,this.sliceCanvas);
     this.sliceCanvas.width=SIZE;this.sliceCanvas.height=SIZE;this.sliceCanvas.hidden=true;
+    this.sliceCanvas.className='slice-canvas';
     this.sliceCanvas.setAttribute('aria-label',segmentation?'Anatomical label slice':'Physics-informed prior slice');
-    const texture=new THREE.Data3DTexture(new Uint8Array(labels),SIZE,SIZE,SIZE);
+    element.append(this.sliceCanvas);
+    this.volume=this.createVolume(onMove);
+    if(this.volume){
+      const {renderer,lut}=this.volume;
+      new ResizeObserver(()=>this.resize(renderer)).observe(element);
+      this.palette(lut);this.resize(renderer);
+    }
+  }
+  get has3D(){return this.volume!==undefined;}
+  private createVolume(onMove:()=>void){
+    let renderer:THREE.WebGLRenderer;
+    try {
+      renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+    } catch {
+      return;
+    }
+    renderer.setClearColor(0x0a0d11);
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+    renderer.domElement.setAttribute('aria-label',this.segmentation?'Rotatable 3D anatomical segmentation':'Rotatable 3D physics-informed prior');
+    renderer.domElement.setAttribute('role','img');
+    this.element.append(renderer.domElement);
+    const texture=new THREE.Data3DTexture(new Uint8Array(this.labels),SIZE,SIZE,SIZE);
     texture.format=THREE.RedFormat;texture.type=THREE.UnsignedByteType;
     texture.minFilter=texture.magFilter=THREE.NearestFilter;texture.unpackAlignment=1;texture.needsUpdate=true;
-    this.lut=new THREE.DataTexture(new Uint8Array(40),10,1);
-    this.lut.minFilter=this.lut.magFilter=THREE.NearestFilter;
+    const lut=new THREE.DataTexture(new Uint8Array(40),10,1);
+    lut.minFilter=lut.magFilter=THREE.NearestFilter;
     const material=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader,fragmentShader,
-      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:this.lut},eye:{value:new THREE.Vector3()},cutNormal:{value:new THREE.Vector3(...cutNormals.axial)},cut:{value:0},cutSide:{value:1},cutaway:{value:true}}});
-    this.mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
-    this.mesh.scale.set(2,1.7,2.8);this.scene.add(this.mesh);
+      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:lut},eye:{value:new THREE.Vector3()},cutNormal:{value:new THREE.Vector3(...cutNormals.axial)},cut:{value:0},cutSide:{value:1},cutaway:{value:true}}});
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
+    mesh.scale.set(2,1.7,2.8);this.scene.add(mesh);
     this.camera.up.set(0,0,1);this.camera.position.set(-2.4,4,2.5);
-    this.controls=new OrbitControls(this.camera,this.renderer.domElement);
-    this.controls.enablePan=false;this.controls.minDistance=3;this.controls.maxDistance=9;
-    this.controls.addEventListener('change',()=>{this.render();onMove();});
-    new ResizeObserver(()=>this.resize()).observe(element);
-    this.palette();this.resize();
+    const controls=new OrbitControls(this.camera,renderer.domElement);
+    controls.enablePan=false;controls.minDistance=3;controls.maxDistance=9;
+    controls.addEventListener('change',()=>{this.render();onMove();});
+    return {renderer,mesh,lut,controls};
   }
-  sync(other:VolumeViewer){this.camera.position.copy(other.camera.position);this.camera.quaternion.copy(other.camera.quaternion);this.render();}
-  reset(){this.controls.reset();this.camera.position.set(-2.4,4,2.5);this.controls.update();this.render();}
+  sync(other:VolumeViewer){
+    if(!this.volume||!other.volume)return;
+    this.camera.position.copy(other.camera.position);this.camera.quaternion.copy(other.camera.quaternion);this.render();
+  }
+  reset(){
+    if(!this.volume)return;
+    const {controls}=this.volume;
+    controls.reset();this.camera.position.set(-2.4,4,2.5);controls.update();this.render();
+  }
   update(modality:Modality,slice:number,plane:Plane,mode3d:boolean,cutaway:boolean){
     this.modality=modality;this.slice=slice;this.plane=plane;this.mode3d=mode3d;
-    this.renderer.domElement.hidden=!mode3d;this.sliceCanvas.hidden=mode3d;
-    this.mesh.material.uniforms.cutNormal.value.set(...cutNormals[plane]);
-    this.mesh.material.uniforms.cutaway.value=cutaway;
-    this.palette();this.render();
+    this.sliceCanvas.hidden=mode3d;
+    if(this.volume){
+      const {renderer,mesh,lut}=this.volume;
+      renderer.domElement.hidden=!mode3d;
+      mesh.material.uniforms.cutNormal.value.set(...cutNormals[plane]);
+      mesh.material.uniforms.cutaway.value=cutaway;
+      this.palette(lut);
+    }
+    this.render();
   }
-  private palette(){
-    const data=this.lut.image.data as Uint8Array;
+  private palette(lut:THREE.DataTexture){
+    const data=lut.image.data as Uint8Array;
     TISSUES.forEach((t,i)=>{
       const c=new THREE.Color(t.color);
       if(this.segmentation) data.set([c.r*255,c.g*255,c.b*255,i===0?0:i<3?5:65],i*4);
       else {const value=intensity(i,this.modality);data.set([value*255,value*255,value*255,i===0?0:i<3?12:75],i*4);}
-    });this.lut.needsUpdate=true;
+    });lut.needsUpdate=true;
   }
-  private resize(){
+  private resize(renderer:THREE.WebGLRenderer){
     const w=this.element.clientWidth,h=this.element.clientHeight;
     if(!w||!h)return;
-    this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();
+    renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();
   }
   render(){
     if(this.mode3d){
-      this.mesh.updateMatrixWorld();
-      const {eye,cutNormal,cut,cutSide}=this.mesh.material.uniforms;
-      eye.value.copy(this.mesh.worldToLocal(this.camera.position.clone()));
+      if(!this.volume)return;
+      const {mesh,renderer}=this.volume;
+      mesh.updateMatrixWorld();
+      const {eye,cutNormal,cut,cutSide}=mesh.material.uniforms;
+      eye.value.copy(mesh.worldToLocal(this.camera.position.clone()));
       const firstEdge=this.slice/SIZE-.5,lastEdge=(this.slice+1)/SIZE-.5;
       cutSide.value=eye.value.dot(cutNormal.value)>=(firstEdge+lastEdge)/2?1:-1;
       cut.value=cutSide.value===1?lastEdge:firstEdge;
-      this.renderer.render(this.scene,this.camera);
+      renderer.render(this.scene,this.camera);
     } else {
       const ctx=this.sliceCanvas.getContext('2d')!, image=ctx.createImageData(SIZE,SIZE);
       for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
