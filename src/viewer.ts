@@ -19,6 +19,7 @@ uniform sampler2D palette;
 uniform vec3 eye;
 uniform vec3 cutNormal;
 uniform float cut;
+uniform float cutSide;
 uniform bool cutaway;
 in vec3 pos;
 out vec4 outputColor;
@@ -33,7 +34,7 @@ void main(){
  vec4 sum=vec4(0.0);
  for(int i=0;i<200;i++){
    vec3 p=eye+direction*(max(near,0.0)+(float(i)+.5)*dt);
-   float distanceToCut=dot(p,cutNormal)-cut;
+   float distanceToCut=(dot(p,cutNormal)-cut)*cutSide;
    if(cutaway && distanceToCut>0.0)continue;
    float label=tissue(p)*255.0;
    if(label<.5)continue;
@@ -77,7 +78,7 @@ export class VolumeViewer {
     this.lut=new THREE.DataTexture(new Uint8Array(40),10,1);
     this.lut.minFilter=this.lut.magFilter=THREE.NearestFilter;
     const material=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,vertexShader,fragmentShader,
-      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:this.lut},eye:{value:new THREE.Vector3()},cutNormal:{value:new THREE.Vector3(...cutNormals.axial)},cut:{value:.03},cutaway:{value:true}}});
+      side:THREE.BackSide,uniforms:{volume:{value:texture},palette:{value:this.lut},eye:{value:new THREE.Vector3()},cutNormal:{value:new THREE.Vector3(...cutNormals.axial)},cut:{value:0},cutSide:{value:1},cutaway:{value:true}}});
     this.mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
     this.mesh.scale.set(2,1.7,2.8);this.scene.add(this.mesh);
     this.camera.up.set(0,0,1);this.camera.position.set(-2.4,4,2.5);
@@ -93,7 +94,6 @@ export class VolumeViewer {
     this.modality=modality;this.slice=slice;this.plane=plane;this.mode3d=mode3d;
     this.renderer.domElement.hidden=!mode3d;this.sliceCanvas.hidden=mode3d;
     this.mesh.material.uniforms.cutNormal.value.set(...cutNormals[plane]);
-    this.mesh.material.uniforms.cut.value=slice/(SIZE-1)-.5;
     this.mesh.material.uniforms.cutaway.value=cutaway;
     this.palette();this.render();
   }
@@ -113,7 +113,11 @@ export class VolumeViewer {
   render(){
     if(this.mode3d){
       this.mesh.updateMatrixWorld();
-      this.mesh.material.uniforms.eye.value.copy(this.mesh.worldToLocal(this.camera.position.clone()));
+      const {eye,cutNormal,cut,cutSide}=this.mesh.material.uniforms;
+      eye.value.copy(this.mesh.worldToLocal(this.camera.position.clone()));
+      const firstEdge=this.slice/SIZE-.5,lastEdge=(this.slice+1)/SIZE-.5;
+      cutSide.value=eye.value.dot(cutNormal.value)>=(firstEdge+lastEdge)/2?1:-1;
+      cut.value=cutSide.value===1?lastEdge:firstEdge;
       this.renderer.render(this.scene,this.camera);
     } else {
       const ctx=this.sliceCanvas.getContext('2d')!, image=ctx.createImageData(SIZE,SIZE);
