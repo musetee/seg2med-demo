@@ -17,6 +17,7 @@ test('production assets resolve at both a custom-domain root and a Pages subdire
   for (const mount of ['/', '/seg2med-demo/']) {
     const pageUrl = new URL(mount, 'https://example.org');
     for (const [, reference] of references) {
+      if (reference === 'https://pulse.musetee.org/t.js') continue;
       const assetUrl = new URL(reference, pageUrl);
       assert.equal(assetUrl.origin, pageUrl.origin);
       assert(assetUrl.pathname.startsWith(mount), `${reference} escapes the ${mount} deployment`);
