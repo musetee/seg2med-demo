@@ -15,7 +15,7 @@ npm ci && npm run dev
 
 ## Visual direction
 
-The owner selected the restrained dark Linear direction from [OpenDesign](https://github.com/nexu-io/open-design/tree/main/design-systems/linear-app). The page uses system-font fallbacks and no company marks. Color and typography tokens live in `src/style.css`, separate from anatomy, volume rendering and inference, so a later restyle need not replace the core workflow.
+Unified under the **Warm Studio Paper** (`warm-studio-paper`) editorial direction (`#FAF8F4` archival paper surfaces, `#1E3A5F` clinical navy, `#0F766E` muted teal, and `#0E1116` matte radiology viewports for crisp 3D WebGL and 2D slice contrast). The page uses system serif/sans fallbacks with zero external font CDNs and provides two integrated views: **01 · 3D Volume & Real GPU DDPM** (`#3d`) and **02 · 2D Paint & Physics Lab** (`#2d`).
 
 ## Render on your own Colab GPU
 
