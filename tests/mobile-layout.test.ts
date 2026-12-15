@@ -21,3 +21,7 @@ test('mobile slice controls stick below the masthead without an ancestor scroll 
   assert.match(controls, /position:\s*sticky/);
   assert.match(controls, /top:\s*var\(--masthead-height/);
 });
+
+test('mobile focus scrolling reserves space for both sticky bars', () => {
+  assert.match(mobile, /html\s*\{[^}]*scroll-padding-top:\s*calc\(var\(--masthead-height,\s*52px\)\s*\+\s*var\(--slice-toolbar-height,\s*96px\)\s*\+\s*12px\)/);
+});

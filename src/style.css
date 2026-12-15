@@ -1144,6 +1144,9 @@ footer {
   .lab-tbar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
+  html {
+    scroll-padding-top: calc(var(--masthead-height, 52px) + var(--slice-toolbar-height, 96px) + 12px);
+  }
   .topbar { padding: 0 14px; height: auto; min-height: 52px; padding-block: 8px; flex-wrap: wrap; }
   .brand-venue, .intro-note { display: none; }
   main { padding: 16px 14px 40px; }
