@@ -186,6 +186,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+new ResizeObserver(([{ borderBoxSize }]) => {
+  document.documentElement.style.setProperty('--masthead-height', `${borderBoxSize[0].blockSize}px`);
+}).observe(document.querySelector('.topbar')!, { box: 'border-box' });
+
 // Mount modular 2D Paint & Physics Lab into Tab 2
 const lab = mountPhysicsLab($('panel-2d'));
 
