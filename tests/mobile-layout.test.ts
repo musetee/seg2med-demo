@@ -62,10 +62,11 @@ const fixture = `<!doctype html>
     const modalities = dixon.parentElement;
     const table = find('#lab-own-table');
     const card = table.closest('.lab-tbl-card');
+    const title = find('#lab-own-title');
     const ownershipFits = fits(card, root) && (fits(table, card) || (() => {
       card.scrollLeft = card.scrollWidth;
       const scrolls = frame.contentWindow.getComputedStyle(card).overflowX === 'auto' &&
-        card.scrollLeft > 0 && rect(table).right <= rect(card).right;
+        card.scrollLeft > 0 && rect(table).right <= rect(card).right && fits(title, card);
       card.scrollLeft = 0;
       return scrolls;
     })());
@@ -77,6 +78,11 @@ const fixture = `<!doctype html>
       modalitiesWrap: wraps(modalities),
       dixonSelected: dixon.getAttribute('aria-pressed') === 'true',
       ownershipFits,
+      tableRegionsAccessible: [...doc.querySelectorAll('.lab-tbl-card')].every(card => {
+        const title = card.querySelector('.lab-tbl-title');
+        return card.tabIndex === 0 && card.getAttribute('role') === 'region' &&
+          title.textContent.trim() && card.getAttribute('aria-labelledby') === title.id;
+      }),
     });
     document.querySelector('#result').textContent = JSON.stringify(result);
   };
@@ -122,6 +128,7 @@ test('both demo modes fit a 390px viewport in Chromium', {
       modalitiesWrap: true,
       dixonSelected: true,
       ownershipFits: true,
+      tableRegionsAccessible: true,
     });
   } finally {
     await server.close();

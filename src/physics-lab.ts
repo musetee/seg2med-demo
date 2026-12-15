@@ -254,11 +254,11 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
         <span class="lab-sec-note" id="lab-ref-sub"></span>
       </div>
       <div class="lab-tables-grid">
-        <div class="lab-tbl-card">
+        <div class="lab-tbl-card" tabindex="0" role="region" aria-labelledby="lab-own-title">
           <p class="lab-tbl-title" id="lab-own-title">Architecture Ownership &amp; Scale</p>
           <table class="booktabs" id="lab-own-table"></table>
         </div>
-        <div class="lab-tbl-card">
+        <div class="lab-tbl-card" tabindex="0" role="region" aria-labelledby="lab-param-title">
           <p class="lab-tbl-title" id="lab-param-title">Tissue Constants (params_ct / params_mr)</p>
           <table class="booktabs" id="lab-param-table"></table>
         </div>
