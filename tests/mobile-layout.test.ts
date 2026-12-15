@@ -52,6 +52,11 @@ const fixture = `<!doctype html>
       modalitiesWrap: wraps(modalities),
       dixonSelected: dixon.getAttribute('aria-pressed') === 'true',
       ownershipFits,
+      tableRegionsAccessible: [...doc.querySelectorAll('.lab-tbl-card')].every(card => {
+        const title = card.querySelector('.lab-tbl-title');
+        return card.tabIndex === 0 && card.getAttribute('role') === 'region' &&
+          title.textContent.trim() && card.getAttribute('aria-labelledby') === title.id;
+      }),
     });
     document.querySelector('#result').textContent = JSON.stringify(result);
   };
@@ -97,6 +102,7 @@ test('both demo modes fit a 390px viewport in Chromium', {
       modalitiesWrap: true,
       dixonSelected: true,
       ownershipFits: true,
+      tableRegionsAccessible: true,
     });
   } finally {
     await server.close();
