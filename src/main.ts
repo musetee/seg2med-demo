@@ -186,6 +186,16 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+const masthead = document.querySelector('.topbar')!;
+const stickyBarResize = new ResizeObserver(entries => {
+  for (const { target, borderBoxSize } of entries) {
+    const property = target === masthead ? '--masthead-height' : '--slice-toolbar-height';
+    document.documentElement.style.setProperty(property, `${borderBoxSize[0].blockSize}px`);
+  }
+});
+stickyBarResize.observe(masthead, { box: 'border-box' });
+stickyBarResize.observe(document.querySelector('.slice-toolbar')!, { box: 'border-box' });
+
 // Mount modular 2D Paint & Physics Lab into Tab 2
 const lab = mountPhysicsLab($('panel-2d'));
 
