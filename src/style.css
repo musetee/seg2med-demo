@@ -51,7 +51,7 @@ a:hover { text-decoration: underline; }
 button, select { cursor: pointer; }
 button { border: 0; color: var(--ink); background: transparent; }
 button:disabled { cursor: not-allowed; opacity: 0.55; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, .lab-tbl-card:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -1147,8 +1147,12 @@ footer {
   .topbar { padding: 0 14px; height: auto; min-height: 52px; padding-block: 8px; flex-wrap: wrap; }
   .brand-venue, .intro-note { display: none; }
   main { padding: 16px 14px 40px; }
+  .mode-tabs, .lab-ctrl-group .segmented { flex-wrap: wrap; }
+  .mode-tab, .lab-ctrl-group .segmented button { white-space: normal; }
   .viewport { height: 280px; }
   .lab-tbar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-tbl-card { min-width: 0; overflow-x: auto; }
+  .lab-tbl-title { position: sticky; left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
