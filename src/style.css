@@ -1085,6 +1085,7 @@ footer {
   main { padding-block: 18px 36px; }
   .intro { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 14px; }
   h1 { font-size: clamp(25px, 7.6vw, 38px); }
+  h1:lang(zh) { font-size: clamp(21px, 6.6vw, 36px); text-wrap: balance; }
   .lede { font-size: 13px; }
   .mode-tab { flex: 1 1 auto; min-width: 0; padding-inline: 4px; font-size: 13px; gap: 6px; }
   .mode-tab svg { width: 16px; height: 16px; }
