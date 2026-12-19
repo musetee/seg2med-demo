@@ -53,26 +53,26 @@ export function labOrganIntensity(org: OrganDef, mod: LabModality): number {
 
 const LAB_UI = {
   en: {
-    lblMod: 'Target Modality',
-    priorOnBtn: 'PhysioSynth Prior: ON (Click to Mute)',
-    priorOffBtn: 'PhysioSynth MUTED (Raw IDs 0..8) · Restore',
-    resetBtn: 'Reset Phantom',
-    segTitle: 'Editable Anatomy Map',
+    lblMod: 'Contrast',
+    priorOnBtn: 'PhysioSynth on · Mute',
+    priorOffBtn: 'PhysioSynth off · Restore',
+    resetBtn: 'Reset phantom',
+    segTitle: 'Editable anatomy',
     segHint: 'Drag to paint',
     hoverDefault: 'Hover slice to inspect tissue',
     lblBrushSz: 'Brush',
-    priorTitle: 'PhysioSynth Physical Prior',
-    diffTitle: 'Prior-Conditioned 2D DDPM',
+    priorTitle: 'PhysioSynth prior',
+    diffTitle: 'DDPM illustration',
     btnPlay: 'Play 500 → 0',
-    honestNote: '<strong>Honest boundary:</strong> This 2D viewport illustrates how the physics prior anchors your painted anatomy across 500 denoising steps. Switch to the <strong>3D Volume &amp; Real GPU DDPM</strong> tab to run the trained checkpoints (<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>).',
+    honestNote: '<strong>Simulation only.</strong> This view illustrates 500 denoising steps conditioned on the prior. Use the <strong>3D Volume &amp; DDPM</strong> tab to run the trained checkpoints (<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>).',
     barsTitle: 'Normalized Tissue Signal Intensity (Live)',
     barsSub: 'Watch how Cyst/Fluid, Fat, Liver, and Vertebra reorder across CT, T1 GRE, and T2 SPACE',
     archHeading: 'Pipeline Architecture & Module Ownership',
     archSub: 'Click any stage to inspect tensor shapes, verified specs, and module ownership.',
     legend: [
-      { cls: 'dashed', col: '#6B655E', txt: 'Pretrained external base (TotalSegmentator)' },
-      { cls: 'dotted', col: '#0F766E', txt: 'Zero-parameter physics equations (PhysioSynth)' },
-      { cls: 'solid',  col: '#1E3A5F', txt: 'seg2med trained module / output' },
+      { cls: 'dashed', col: 'var(--muted)', txt: 'Pretrained external base (TotalSegmentator)' },
+      { cls: 'dotted', col: 'var(--secondary)', txt: 'Zero-parameter physics equations (PhysioSynth)' },
+      { cls: 'solid',  col: 'var(--primary)', txt: 'seg2med trained module / output' },
     ],
     refHeading: 'Verified Specifications & Source Tissue Constants',
     refSub: 'All parameters verified against public seg2med/seg2med configuration and CSV tables.',
@@ -89,8 +89,8 @@ const LAB_UI = {
   },
   zh: {
     lblMod: '目标成像模态',
-    priorOnBtn: 'PhysioSynth 物理先验：开启（点击静音）',
-    priorOffBtn: '物理先验已静音（仅标签 ID 0..8）· 恢复',
+    priorOnBtn: 'PhysioSynth 已开启 · 静音',
+    priorOffBtn: 'PhysioSynth 已静音 · 恢复',
     resetBtn: '还原体模',
     segTitle: '可手画解剖分割图',
     segHint: '按住鼠标涂画',
@@ -99,15 +99,15 @@ const LAB_UI = {
     priorTitle: 'PhysioSynth 物理先验图',
     diffTitle: '条件 2D DDPM 去噪示意',
     btnPlay: '播放 500 → 0',
-    honestNote: '<strong>诚实边界提示：</strong>此处画布用你手画的切片演示物理先验如何在 500 步去噪中锚定结构（原理示意）。切回上方 <strong>3D Volume &amp; Real GPU DDPM</strong> 标签页即可调用真实训练的 GPU 权重（<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>）。',
+    honestNote: '<strong>原理示意：</strong>此处画布用你手画的切片演示物理先验如何在 500 步去噪中锚定结构（原理示意）。切回上方 <strong>3D Volume &amp; DDPM</strong> 标签页即可调用真实训练的 GPU 权重（<code>ddpm_ct256.pt</code> / <code>ddpm_mr256.pt</code>）。',
     barsTitle: '各组织归一化物理信号（实时）',
     barsSub: '观察囊肿/积液、脂肪、肝脏与椎体骨在 CT、T1 GRE 与 T2 SPACE 下如何互换明暗顺序',
     archHeading: '全链路架构与模块归属',
     archSub: '点击任意节点查看张量维度、源码核实规格与模块归属。',
     legend: [
-      { cls: 'dashed', col: '#6B655E', txt: '外部预训练基座（TotalSegmentator）' },
-      { cls: 'dotted', col: '#0F766E', txt: '零参数物理方程（PhysioSynth）' },
-      { cls: 'solid',  col: '#1E3A5F', txt: 'seg2med 训练模块 / 产出' },
+      { cls: 'dashed', col: 'var(--muted)', txt: '外部预训练基座（TotalSegmentator）' },
+      { cls: 'dotted', col: 'var(--secondary)', txt: '零参数物理方程（PhysioSynth）' },
+      { cls: 'solid',  col: 'var(--primary)', txt: 'seg2med 训练模块 / 产出' },
     ],
     refHeading: '源码核实规格与真实组织物理常数',
     refSub: '全部参数核对自公开仓库 seg2med/seg2med 配置文件与 CSV 物理表。',
@@ -167,24 +167,24 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
   root.innerHTML = `
     <div class="lab-ctrl-bar">
       <div class="lab-ctrl-group">
-        <span class="control-label" id="lab-lbl-mod">Target Modality</span>
-        <div class="segmented" role="tablist" aria-label="2D lab imaging modality">
-          <button type="button" id="lab-mod-ct" role="tab" aria-pressed="true">CT (HU)</button>
-          <button type="button" id="lab-mod-t1" role="tab" aria-pressed="false">MR T1 GRE</button>
-          <button type="button" id="lab-mod-t2" role="tab" aria-pressed="false">MR T2 SPACE</button>
-          <button type="button" id="lab-mod-dixon" role="tab" aria-pressed="false">MR VIBE Dixon</button>
+        <span class="control-label" id="lab-lbl-mod">Contrast</span>
+        <div class="segmented" role="group" aria-label="2D lab imaging modality">
+          <button type="button" id="lab-mod-ct" aria-pressed="true">CT (HU)</button>
+          <button type="button" id="lab-mod-t1" aria-pressed="false">MR T1 GRE</button>
+          <button type="button" id="lab-mod-t2" aria-pressed="false">MR T2 SPACE</button>
+          <button type="button" id="lab-mod-dixon" aria-pressed="false">MR VIBE Dixon</button>
         </div>
       </div>
       <div class="lab-ctrl-group">
-        <button type="button" class="btn-toggle" id="lab-btn-prior"><span class="dot" aria-hidden="true"></span><span id="lab-prior-txt">PhysioSynth Prior: ON (Click to Mute)</span></button>
-        <button type="button" class="btn-quiet" id="lab-btn-reset">Reset Phantom</button>
+        <button type="button" class="btn-toggle" id="lab-btn-prior"><span class="dot" aria-hidden="true"></span><span id="lab-prior-txt">PhysioSynth on · Mute</span></button>
+        <button type="button" class="btn-quiet" id="lab-btn-reset">Reset phantom</button>
       </div>
     </div>
 
     <div class="lab-triptych">
       <article class="lab-panel">
         <div class="lab-panel-head">
-          <div><span class="stage-num">01</span><span class="lab-panel-title" id="lab-seg-title">Editable Anatomy Map</span></div>
+          <div><span class="stage-num">01</span><span class="lab-panel-title" id="lab-seg-title">Editable anatomy</span></div>
           <span class="lab-panel-tag" id="lab-seg-hint">Drag to paint</span>
         </div>
         <div class="lab-vp-wrap">
@@ -199,7 +199,7 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
 
       <article class="lab-panel">
         <div class="lab-panel-head">
-          <div><span class="stage-num">02</span><span class="lab-panel-title" id="lab-prior-title">PhysioSynth Physical Prior</span></div>
+          <div><span class="stage-num">02</span><span class="lab-panel-title" id="lab-prior-title">PhysioSynth prior</span></div>
           <span class="lab-panel-tag" id="lab-prior-badge">CT (HU)</span>
         </div>
         <div class="lab-vp-wrap">
@@ -211,7 +211,7 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
 
       <article class="lab-panel">
         <div class="lab-panel-head">
-          <div><span class="stage-num">03</span><span class="lab-panel-title" id="lab-diff-title">Prior-Conditioned 2D DDPM</span></div>
+          <div><span class="stage-num">03</span><span class="lab-panel-title" id="lab-diff-title">DDPM illustration</span></div>
           <span class="lab-panel-tag" id="lab-diff-badge">t = 0 / 500</span>
         </div>
         <div class="lab-vp-wrap">
@@ -241,7 +241,7 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
       </div>
       <div class="lab-pipe-grid">
         <div class="lab-svg-card">
-          <svg id="lab-svg-pipe" viewBox="0 0 760 148" role="img" aria-label="Interactive seg2med pipeline diagram"></svg>
+          <svg id="lab-svg-pipe" viewBox="0 0 760 148" role="group" aria-label="Interactive seg2med pipeline diagram"></svg>
           <div class="lab-svg-legend" id="lab-svg-legend"></div>
         </div>
         <div class="lab-insp-card" id="lab-pipe-insp"></div>
@@ -539,43 +539,54 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
     svg.innerHTML = `
       <defs>
         <marker id="lab-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,1 L9,5 L0,9 z" fill="#1E3A5F"/>
+          <path d="M0,1 L9,5 L0,9 z" fill="var(--primary)"/>
         </marker>
       </defs>
-      <path class="lab-flow-arrow" d="M 176 74 L 204 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#lab-arr)"/>
-      <path class="lab-flow-arrow" d="M 368 74 L 396 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#lab-arr)"/>
-      <path class="lab-flow-arrow" d="M 560 74 L 588 74" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#lab-arr)"/>
+      <path class="lab-flow-arrow" d="M 176 74 L 204 74" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#lab-arr)"/>
+      <path class="lab-flow-arrow" d="M 368 74 L 396 74" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#lab-arr)"/>
+      <path class="lab-flow-arrow" d="M 560 74 L 588 74" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#lab-arr)"/>
 
       <g class="lab-pnode ${selectedPipe === 'seg' ? 'sel' : ''}" data-pid="seg" transform="translate(12,26)">
-        <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#6B655E" stroke-width="1.5" stroke-dasharray="5 3"/>
-        <text x="12" y="26" fill="#6B655E" font-size="10.2" font-weight="700">${L.n1a}</text>
-        <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n1b}</text>
-        <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n1c}</text>
+        <rect width="164" height="96" rx="6" fill="var(--bg)" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="12" y="26" fill="var(--muted)" font-size="10.2" font-weight="700">${L.n1a}</text>
+        <text x="12" y="52" fill="var(--ink)" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n1b}</text>
+        <text x="12" y="75" fill="var(--ink-soft)" font-size="10.5" font-family="ui-monospace, monospace">${L.n1c}</text>
       </g>
 
       <g class="lab-pnode ${selectedPipe === 'physio' ? 'sel' : ''}" data-pid="physio" transform="translate(204,26)">
-        <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#0F766E" stroke-width="1.7" stroke-dasharray="2 3"/>
-        <text x="12" y="26" fill="#0F766E" font-size="10.2" font-weight="700">${L.n2a}</text>
-        <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n2b}</text>
-        <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n2c}</text>
+        <rect width="164" height="96" rx="6" fill="var(--bg)" stroke="var(--secondary)" stroke-width="1.7" stroke-dasharray="2 3"/>
+        <text x="12" y="26" fill="var(--secondary)" font-size="10.2" font-weight="700">${L.n2a}</text>
+        <text x="12" y="52" fill="var(--ink)" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n2b}</text>
+        <text x="12" y="75" fill="var(--ink-soft)" font-size="10.5" font-family="ui-monospace, monospace">${L.n2c}</text>
       </g>
 
       <g class="lab-pnode ${selectedPipe === 'ddpm' ? 'sel' : ''}" data-pid="ddpm" transform="translate(396,26)">
-        <rect width="164" height="96" rx="6" fill="#FAF8F4" stroke="#1E3A5F" stroke-width="1.7"/>
-        <text x="12" y="26" fill="#1E3A5F" font-size="10.2" font-weight="700">${L.n3a}</text>
-        <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n3b}</text>
-        <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n3c}</text>
+        <rect width="164" height="96" rx="6" fill="var(--bg)" stroke="var(--primary)" stroke-width="1.7"/>
+        <text x="12" y="26" fill="var(--primary)" font-size="10.2" font-weight="700">${L.n3a}</text>
+        <text x="12" y="52" fill="var(--ink)" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n3b}</text>
+        <text x="12" y="75" fill="var(--ink-soft)" font-size="10.5" font-family="ui-monospace, monospace">${L.n3c}</text>
       </g>
 
       <g class="lab-pnode ${selectedPipe === 'out' ? 'sel' : ''}" data-pid="out" transform="translate(588,26)">
-        <rect width="160" height="96" rx="6" fill="#FAF8F4" stroke="#1E3A5F" stroke-width="1.5"/>
-        <text x="12" y="26" fill="#1E3A5F" font-size="10.2" font-weight="700">${L.n4a}</text>
-        <text x="12" y="52" fill="#1C1917" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n4b}</text>
-        <text x="12" y="75" fill="#57534E" font-size="10.5" font-family="ui-monospace, monospace">${L.n4c}</text>
+        <rect width="160" height="96" rx="6" fill="var(--bg)" stroke="var(--primary)" stroke-width="1.5"/>
+        <text x="12" y="26" fill="var(--primary)" font-size="10.2" font-weight="700">${L.n4a}</text>
+        <text x="12" y="52" fill="var(--ink)" font-size="13.2" font-weight="700" font-family="Georgia, serif">${L.n4b}</text>
+        <text x="12" y="75" fill="var(--ink-soft)" font-size="10.5" font-family="ui-monospace, monospace">${L.n4c}</text>
       </g>
     `;
     svg.querySelectorAll<SVGGElement>('.lab-pnode').forEach(g => {
-      g.addEventListener('click', () => selectPipeNode(g.dataset.pid as PipeId));
+      const id = g.dataset.pid as PipeId;
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('aria-label', PIPE_NODES[id].title[lang]);
+      g.setAttribute('aria-pressed', String(selectedPipe === id));
+      g.addEventListener('click', () => selectPipeNode(id));
+      g.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        selectPipeNode(id);
+        svg.querySelector<SVGGElement>('.sel')?.focus();
+      });
     });
     q('lab-svg-legend').innerHTML = LAB_UI[lang].legend.map(it =>
       `<span class="lab-leg-item"><i class="lab-leg-line" style="border-top:2px ${it.cls} ${it.col};"></i>${it.txt}</span>`
@@ -605,10 +616,17 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
       const o = ORGANS[oid];
       const b = document.createElement('button');
       b.type = 'button';
+      b.setAttribute('aria-pressed', String(activeBrush === oid));
       b.className = 'lab-swatch-btn' + (activeBrush === oid ? ' active' : '');
       const col = `rgb(${o.segCol[0]},${o.segCol[1]},${o.segCol[2]})`;
       b.innerHTML = `<i class="lab-sw-chip" style="background:${col}"></i>${o.name[lang]}`;
-      b.onclick = () => { activeBrush = oid; renderBrushes(); };
+      b.onclick = () => {
+        activeBrush = oid;
+        wrap.querySelectorAll('button').forEach(button => {
+          button.classList.toggle('active', button === b);
+          button.setAttribute('aria-pressed', String(button === b));
+        });
+      };
       wrap.appendChild(b);
     });
   }
@@ -616,6 +634,7 @@ export function mountPhysicsLab(root: HTMLElement): { setLang: (next: LabLang) =
   function renderStaticUI() {
     const u = LAB_UI[lang];
     q('lab-lbl-mod').textContent = u.lblMod;
+    q('lab-btn-prior').setAttribute('aria-pressed', String(priorOn));
     q('lab-btn-prior').classList.toggle('muted', !priorOn);
     q('lab-prior-txt').textContent = priorOn ? u.priorOnBtn : u.priorOffBtn;
     q('lab-btn-reset').textContent = u.resetBtn;

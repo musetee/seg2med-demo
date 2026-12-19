@@ -32,31 +32,31 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <main>
   <section class="intro">
     <div>
-      <p class="eyebrow" id="top-eyebrow">SEGMENTATION · PHYSICS PRIOR · DIFFUSION</p>
-      <h1 id="top-title">seg2med: Anatomy → Physics Prior → Image</h1>
-      <p class="lede" id="top-lede">Explore one synthetic abdominal anatomy through CT and MR physics: rotate the 96³ 3D volume and run the real GPU DDPM, or switch to the 2D Physics Lab to paint organs and test muting PhysioSynth.</p>
+      <h1 id="top-title"></h1>
+      <p class="lede" id="top-lede"></p>
     </div>
-    <div class="intro-note" id="top-note">Original synthetic phantom · zero patient data<br>Verified against seg2med/seg2med</div>
-  </section>
-
-  <div class="mode-tabs-bar">
     <div class="mode-tabs" role="tablist" aria-label="seg2med interactive views">
-      <button type="button" class="mode-tab" id="tab-3d" role="tab" aria-controls="panel-3d" aria-selected="true">01 · 3D Volume &amp; Real GPU DDPM</button>
-      <button type="button" class="mode-tab" id="tab-2d" role="tab" aria-controls="panel-2d" aria-selected="false">02 · 2D Paint &amp; Physics Lab</button>
+      <button type="button" class="mode-tab" id="tab-3d" role="tab" aria-controls="panel-3d" aria-selected="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+        <span id="label-3d"></span>
+      </button>
+      <button type="button" class="mode-tab" id="tab-2d" role="tab" aria-controls="panel-2d" aria-selected="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+        <span id="label-2d"></span>
+      </button>
     </div>
-    <span class="mode-hint" id="mode-hint">96³ WebGL volume · live Hugging Face Space / Colab GPU inference</span>
-  </div>
+  </section>
 
   <!-- TAB 1: 3D Volume & Real GPU DDPM -->
   <div id="panel-3d" role="tabpanel" aria-labelledby="tab-3d">
     <section class="workspace" aria-label="3D medical image synthesis explorer">
       <div class="toolbar">
         <div class="case-title">
-          <strong>Abdominal 3D Phantom</strong>
+          <strong>Abdominal phantom</strong>
           <span>96 × 96 × 96 · 4 mm isotropic · RAS</span>
         </div>
         <div class="modality-control">
-          <span class="control-label">Output Contrast</span>
+          <span class="control-label">Contrast</span>
           <div class="segmented" id="modalities" role="group" aria-label="Output contrast">
             <button type="button" data-modality="ct" aria-pressed="true">CT</button>
             <button type="button" data-modality="t1" aria-pressed="false">MR T1</button>
@@ -73,7 +73,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <article class="stage">
           <div class="stage-heading">
             <span class="step">01</span>
-            <div><h2>Segmentation</h2><p>The anatomical blueprint</p></div>
+            <div><h2>Segmentation</h2><p>Anatomical labels</p></div>
             <span class="stage-type">LABELS</span>
           </div>
           <div class="viewport" id="seg-view">
@@ -90,7 +90,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <article class="stage">
           <div class="stage-heading">
             <span class="step">02</span>
-            <div><h2>Physics Prior</h2><p id="prior-subtitle">X-ray attenuation</p></div>
+            <div><h2>Physics prior</h2><p id="prior-subtitle">X-ray attenuation</p></div>
             <span class="stage-type" id="prior-type">CT / HU</span>
           </div>
           <div class="viewport" id="prior-view">
@@ -107,16 +107,16 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <article class="stage result-stage">
           <div class="stage-heading">
             <span class="step">03</span>
-            <div><h2>DDPM Rendering</h2><p>Real trained 2D diffusion model</p></div>
-            <span class="stage-type">LIVE MODEL</span>
+            <div><h2>DDPM rendering</h2><p>Trained 2D diffusion model</p></div>
+            <span class="stage-type">GPU</span>
           </div>
           <div class="viewport result-view" id="result-view">
             <div id="result-empty">
-              <h3>Render this anatomy.</h3>
-              <p>The physics prior conditions the DDPM.<br>Run the model on the selected axial slice.</p>
+              <h3>Generate a slice</h3>
+              <p>The DDPM uses the physics prior to render the selected axial slice.</p>
               <button type="button" class="run-button" id="run">Run DDPM <span>↗</span></button>
-              <span class="gpu-note">Hugging Face GPU · a queue may apply</span>
-              <a class="colab-link" href="${COLAB_URL}" target="_blank" rel="noopener">Or open in Colab ↗</a>
+              <span class="gpu-note">Hugging Face GPU · queues may apply</span>
+              <a class="colab-link" href="${COLAB_URL}" target="_blank" rel="noopener">Open in Colab ↗</a>
               <span class="colab-note">GPU rendering · CPU physics preview.<br>Includes experimental multimodal model.<br>Colab availability and charges apply.</span>
             </div>
             <img id="result-image" alt="DDPM-generated image from the original digital phantom" hidden>
@@ -151,7 +151,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
     <section class="under-workspace">
       <div class="legend" aria-label="Anatomical labels">${TISSUES.slice(3).map(t => `<span><i style="--swatch:${t.color}"></i>${t.name}</span>`).join('')}</div>
-      <span class="volume-info">96 × 96 × 96 · 4 mm isotropic · RAS</span>
+      <span class="volume-info">Synthetic phantom · No patient data</span>
     </section>
 
     <section class="explanation">
@@ -166,9 +166,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p id="equation">Tissue labels → assigned Hounsfield units</p>
       </div>
       <div class="honesty-note">
-        <h3>Real geometry. Honest provenance.</h3>
-        <p>The volume is an original mathematical phantom, not a patient scan. Local priors illustrate the contrast mechanism; the Space uses its own tissue tables.</p>
-        <p>Only a successful model run is shown as a DDPM result. Inference is 2D, not a generated 3D volume.</p>
+        <h3>How to read the images</h3>
+        <p>The volume is an original mathematical phantom, not a patient scan. Local priors illustrate contrast. The Space uses its own tissue tables.</p>
+        <p>Only a successful model run is shown as a DDPM result. Inference produces a single 2D slice.</p>
         <a href="${SPACE_URL}" target="_blank" rel="noopener">Open the complete Hugging Face Space ↗</a>
       </div>
     </section>
@@ -180,7 +180,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
 <footer>
   <span>seg2med <span class="footer-separator">/</span> Anatomy → Physics Prior → Diffusion</span>
-  <span>Research demonstration · Pure synthetic phantoms · Not for clinical use</span>
+  <span>Verified against seg2med/seg2med · Synthetic phantoms · Not for clinical use</span>
 </footer>
 `;
 
@@ -206,23 +206,22 @@ let uiLang: 'en' | 'zh' = 'en';
 function applyTopLang() {
   const zh = uiLang === 'zh';
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
-  $('top-eyebrow').textContent = zh ? '解剖分割 · 物理先验 · 扩散生成' : 'SEGMENTATION · PHYSICS PRIOR · DIFFUSION';
-  $('top-title').textContent = zh ? 'seg2med：从人工解剖到多模态医学影像' : 'seg2med: Anatomy → Physics Prior → Image';
-  $('top-lede').textContent = zh
-    ? '同一份合成腹部解剖在 CT 与 MR 物理下的呈现：既可旋转 96³ 3D 体模并调用真实 GPU DDPM，也可切换到 2D 物理实验室手画器官并一键静音 PhysioSynth 做消融对比。'
-    : 'Explore one synthetic abdominal anatomy through CT and MR physics: rotate the 96³ 3D volume and run the real GPU DDPM, or switch to the 2D Physics Lab to paint organs and test muting PhysioSynth.';
-  $('top-note').innerHTML = zh
-    ? '纯合成数字体模 · 零病人数据<br>核对自公开仓库 seg2med/seg2med'
-    : 'Original synthetic phantom · zero patient data<br>Verified against seg2med/seg2med';
-  $('tab-3d').textContent = zh ? '01 · 3D 体渲染与真实 GPU DDPM' : '01 · 3D Volume & Real GPU DDPM';
-  $('tab-2d').textContent = zh ? '02 · 2D 手画解剖与物理实验室' : '02 · 2D Paint & Physics Lab';
-  $('mode-hint').textContent = activeTab === '3d'
-    ? (zh ? '96³ WebGL 同步体渲染 · 实时调用 Hugging Face Space / Colab GPU 推理' : '96³ WebGL volume · live Hugging Face Space / Colab GPU inference')
-    : (zh ? '手画修改器官 · 一键静音 PhysioSynth 消融 · 交互架构图与源码参数表' : 'Hand-paint organs · mute PhysioSynth ablation · interactive pipeline & verified constants');
+  $('top-title').textContent = zh ? '从解剖分割到 CT 与 MR 影像' : 'From anatomy to CT and MR';
+  $('top-lede').textContent = activeTab === '3d'
+    ? (zh ? '旋转合成腹部体模，比较物理先验，或用训练好的 DDPM 生成一张轴位图像。'
+          : 'Rotate the synthetic abdomen, compare physics priors or run the trained DDPM on one axial slice.')
+    : (zh ? '手绘合成腹部切片，切换 PhysioSynth 先验，观察去噪示意图的变化。'
+          : 'Paint a synthetic slice and toggle the PhysioSynth prior to see how it affects simulated denoising.');
+  $('label-3d').textContent = zh ? '3D 体模与 DDPM' : '3D Volume & DDPM';
+  $('label-2d').textContent = zh ? '2D 物理实验室' : '2D Physics Lab';
+  $('btn-lang-en').setAttribute('aria-pressed', String(!zh));
+  $('btn-lang-zh').setAttribute('aria-pressed', String(zh));
 }
 
 function setActiveTab(tab: '3d' | '2d', syncHash = true) {
   activeTab = tab;
+  $('tab-3d').tabIndex = tab === '3d' ? 0 : -1;
+  $('tab-2d').tabIndex = tab === '2d' ? 0 : -1;
   $('tab-3d').setAttribute('aria-selected', String(tab === '3d'));
   $('tab-2d').setAttribute('aria-selected', String(tab === '2d'));
   $('panel-3d').hidden = tab !== '3d';
@@ -241,6 +240,14 @@ function setActiveTab(tab: '3d' | '2d', syncHash = true) {
 
 $('tab-3d').addEventListener('click', () => setActiveTab('3d'));
 $('tab-2d').addEventListener('click', () => setActiveTab('2d'));
+document.querySelector('.mode-tabs')!.addEventListener('keydown', (event: Event) => {
+  if (!(event instanceof KeyboardEvent)) return;
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? '3d' : event.key === 'End' ? '2d' : activeTab === '3d' ? '2d' : '3d';
+  setActiveTab(next);
+  $(`tab-${next}`).focus();
+});
 window.addEventListener('hashchange', () => {
   const h = window.location.hash.toLowerCase();
   if (h === '#2d' || h === '#lab') setActiveTab('2d', false);

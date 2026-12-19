@@ -15,7 +15,7 @@ npm ci && npm run dev
 
 ## Visual direction
 
-Unified under the **Warm Studio Paper** (`warm-studio-paper`) editorial direction (`#FAF8F4` archival paper surfaces, `#1E3A5F` clinical navy, `#0F766E` muted teal, and `#0E1116` matte radiology viewports for crisp 3D WebGL and 2D slice contrast). The page uses system serif/sans fallbacks with zero external font CDNs and provides two integrated views: **01 · 3D Volume & Real GPU DDPM** (`#3d`) and **02 · 2D Paint & Physics Lab** (`#2d`).
+The dark workstation pairs synchronized segmentation and physics views in **3D Volume & DDPM** (`#3d`). **2D Physics Lab** (`#2d`) places the editable anatomy, prior and simulated denoising side by side. Both use system fonts and preserve the original tissue colors.
 
 ## Render on your own Colab GPU
 
