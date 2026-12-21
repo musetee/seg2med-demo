@@ -8,20 +8,38 @@ const COLAB_URL = 'https://colab.research.google.com/github/musetee/seg2med-demo
 const PAPER_URL = 'https://doi.org/10.1088/1361-6560/ae2738';
 const CODE_URL = 'https://github.com/seg2med/seg2med';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<header class="topbar">
-  <div class="topbar-left">
-    <a class="back-link" href="https://musetee.org/">← musetee.org</a>
-    <span class="brand-divider" aria-hidden="true"></span>
-    <a href="#3d" class="brand"><strong>seg2med</strong><span class="brand-venue">Physics in Medicine &amp; Biology, 2025</span></a>
-  </div>
-  <div class="topbar-right">
-    <nav aria-label="External resources">
+const resources = `<nav aria-label="External resources">
       <a href="${PAPER_URL}" target="_blank" rel="noopener">Paper ↗</a>
       <a href="${COLAB_URL}" target="_blank" rel="noopener">Colab ↗</a>
       <a href="${SPACE_URL}" target="_blank" rel="noopener">HF Space ↗</a>
       <a href="${CODE_URL}" target="_blank" rel="noopener">GitHub ↗</a>
-    </nav>
+    </nav>`;
+
+document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="back-link" href="https://musetee.org/">← Home</a>
+    <span class="brand-divider" aria-hidden="true"></span>
+    <a href="#3d" class="brand"><svg class="mark" viewBox="0 0 42 40" aria-hidden="true" fill="none" stroke-width="1.5">
+      <path d="M3 19C3 38 39 38 39 19M3 24C3 43 39 43 39 24" stroke="#acd2e6" opacity=".8"/>
+      <ellipse cx="21" cy="15" rx="18" ry="12" stroke="#eab574"/>
+      <path d="M8 16C6 10 16 6 22 9Q27 12 20 15T8 16Z" fill="#eab574"/>
+      <path d="M27 10Q36 11 33 17T26 16Z" fill="#acd2e6"/>
+      <circle cx="21" cy="21" r="2" fill="#f3f0e9"/>
+    </svg><strong>seg2med</strong><span class="brand-venue">Physics in Medicine &amp; Biology, 2025</span></a>
+  </div>
+    <div class="mode-tabs" role="tablist" aria-label="seg2med interactive views">
+      <button type="button" class="mode-tab" id="tab-3d" role="tab" aria-controls="panel-3d" aria-selected="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+        <span id="label-3d"></span>
+      </button>
+      <button type="button" class="mode-tab" id="tab-2d" role="tab" aria-controls="panel-2d" aria-selected="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+        <span id="label-2d"></span>
+      </button>
+    </div>
+  <div class="topbar-right">
+    ${resources}
     <div class="lang-seg" role="group" aria-label="Language">
       <button type="button" id="btn-lang-en" class="active">EN</button>
       <button type="button" id="btn-lang-zh">中文</button>
@@ -34,16 +52,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div>
       <h1 id="top-title"></h1>
       <p class="lede" id="top-lede"></p>
-    </div>
-    <div class="mode-tabs" role="tablist" aria-label="seg2med interactive views">
-      <button type="button" class="mode-tab" id="tab-3d" role="tab" aria-controls="panel-3d" aria-selected="true">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
-        <span id="label-3d"></span>
-      </button>
-      <button type="button" class="mode-tab" id="tab-2d" role="tab" aria-controls="panel-2d" aria-selected="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
-        <span id="label-2d"></span>
-      </button>
     </div>
   </section>
 
@@ -113,11 +121,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <div class="viewport result-view" id="result-view">
             <div id="result-empty">
               <h3>Generate a slice</h3>
-              <p>The DDPM uses the physics prior to render the selected axial slice.</p>
+              <p>Render the selected axial slice from the physics prior.</p>
               <button type="button" class="run-button" id="run">Run DDPM <span>↗</span></button>
               <span class="gpu-note">Hugging Face GPU · queues may apply</span>
               <a class="colab-link" href="${COLAB_URL}" target="_blank" rel="noopener">Open in Colab ↗</a>
-              <span class="colab-note">GPU rendering · CPU physics preview.<br>Includes experimental multimodal model.<br>Colab availability and charges apply.</span>
+              <span class="colab-note">Availability varies. Charges may apply.</span>
             </div>
             <img id="result-image" alt="DDPM-generated image from the original digital phantom" hidden>
             <span id="result-caption" hidden></span>
@@ -179,6 +187,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 </main>
 
 <footer>
+  ${resources}
   <span>seg2med <span class="footer-separator">/</span> Anatomy → Physics Prior → Diffusion</span>
   <span>Verified against seg2med/seg2med · Synthetic phantoms · Not for clinical use</span>
 </footer>

@@ -132,7 +132,11 @@ export class VolumeViewer {
   private resize(renderer:THREE.WebGLRenderer){
     const w=this.element.clientWidth,h=this.element.clientHeight;
     if(!w||!h)return;
-    renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();
+    renderer.setSize(w,h);
+    this.camera.aspect=w/h;
+    this.camera.zoom=Math.min(1,w/h);
+    this.camera.updateProjectionMatrix();
+    this.render();
   }
   render(){
     if(this.mode3d){
