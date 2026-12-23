@@ -1137,6 +1137,7 @@ footer {
   .lab-strip-head, .lab-sec-head { gap: 5px; }
   .lab-sec-head h2 { font-size: 23px; line-height: 1.15; }
   .lab-signal-strip, .lab-tbl-card, .lab-insp-card, .lab-svg-card { padding: 12px; }
+  .lab-tbl-title { position: sticky; left: 0; }
   .lab-tbar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .lab-svg-legend { gap: 8px; }
   .lab-leg-line { flex: none; }
